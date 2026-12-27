@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'">
+<title>OpenCode Desk</title>
+<link rel="stylesheet" href="xterm.css"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="station.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="editor.css"></head>
+<body data-host="local" data-page="overview">
+<nav id="dock" aria-label="Workstation">
+<div class="logo"><span class="brandmark"><i></i><i></i></span></div>
+<button data-page="overview" class="picked" title="Observatory (⌘0)"><i data-i="telescope"></i>Overview</button>
+<button data-page="chats" title="Chats"><i data-i="messages-square"></i>Chats</button>
+<button data-page="projects" title="Projects"><i data-i="folder-open"></i>Projects</button>
+<button data-page="editor" title="File editor"><i data-i="file-code-2"></i>Editor</button>
+<button data-page="board" title="Project goals and agent lanes"><i data-i="panels-top-left"></i>Goals</button>
+<button data-page="queue" title="Unified task queue"><i data-i="list-checks"></i>Queue<span id="workCount" hidden></span></button>
+<button data-page="live" title="Live terminals"><i data-i="columns-2"></i>Live<span id="livecount"></span></button>
+<hr>
+<button data-page="workers" title="Machines and model selection"><i data-i="network"></i>Workers</button>
+<button data-page="skills" title="Skills and integrations"><i data-i="blocks"></i>Skills</button>
+<button data-page="models" title="Model library"><i data-i="boxes"></i>Models</button>
+<button data-page="research" title="Obsidian and Zotero"><i data-i="book-open"></i>Research</button>
+<button data-page="activity" title="Service activity"><i data-i="activity"></i>Activity</button>
+<div class="dockfoot" title="Runs on this Mac"><i data-i="shield-check"></i></div>
+</nav>
+<div id="station">
+<div class="strip"><span class="wordmark">OpenCode <span>Desk</span></span><span class="slash">/</span><span id="sectionName">Observatory</span><span class="grow"></span><span id="syncStamp"></span><button id="sync" title="Refresh data (⌘R)" aria-label="Refresh"><i data-i="rotate-cw"></i></button></div>
+<div id="workspace"></div>
+</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="launchDialog"><form id="launchForm"><h2 id="launchTitle">Start a chat</h2><div id="launchBody"></div><div class="buttons"><button type="button" id="dismiss">Cancel</button><button type="submit" id="accept" class="primary">Open</button></div></form></dialog>
+<dialog id="deskModal"></dialog><dialog id="pathModal"></dialog>
+<aside>
+<div class="brand">OpenCode <span>Desk</span><button id="refresh" title="Refresh devices (⌘R)" aria-label="Refresh"><i data-i="rotate-cw"></i></button></div>
+<div class="hosts">
+<button id="local" title="This Mac (⌘1)" data-h="local"><span><i data-i="laptop"></i><b class="dot"></b></span>This Mac<small>Connecting</small></button>
+</div>
+<div id="livebar"></div>
+<div class="find"><i data-i="search"></i><input id="query" placeholder="Find a chat or project" autocomplete="off" aria-label="Find chats"><kbd>⌘K</kbd></div>
+<div class="filters"><select id="filter" aria-label="Show chats"><option value="recent">Recent chats</option><option value="all">All chats</option><option value="archive">Archived</option><option value="temp">Temporary folders</option></select><span id="total"></span></div>
+<div id="chats"></div>
+<div class="railfoot"><i data-i="shield-check"></i><span id="status">Connecting…</span><span class="time" id="clock"></span></div>
+</aside>
+<main>
+<header><div id="device"></div><div class="crumb"><i data-i="folder"></i><span id="project"></span></div><div class="actions"><button id="new"><i data-i="square-pen"></i>New chat</button><button id="close" class="invisible" title="Close this live terminal"><i data-i="power"></i>Disconnect</button></div></header>
+<div class="subhead invisible" id="subhead"><b id="livetitle"></b><span>Live terminal</span></div>
+<div id="scroll"><div id="content"></div></div>
+<div id="terms"></div>
+<footer id="foot" class="invisible"><div class="footerlabel"><b id="runwhere"></b><small id="version"></small></div>
+<button id="start" title="Continue this session (⌘Return)" class="primary"><i data-i="square-terminal"></i>Continue chat<i data-i="arrow-right"></i></button></footer>
+</main>
+<dialog id="dialog"><h2>Disconnect this terminal?</h2><p>An active response could be interrupted. The saved chat will stay on its original machine.</p><div><button id="cancel">Keep open</button><button id="stop">Disconnect</button></div></dialog>
+<script src="icons.js"></script><script src="marked.js"></script><script src="purify.js"></script>
+<script src="xterm.js"></script><script src="addon-fit.js"></script><script src="app.js"></script><script src="editor.js"></script><script src="studio.js"></script><script src="station.js"></script>
+</body></html>

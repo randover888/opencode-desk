@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>io.github.randover888.opencodedesk</string>
+<key>CFBundleName</key><string>OpenCode Desk</string>
+<key>CFBundleDisplayName</key><string>OpenCode Desk</string>
+<key>CFBundleExecutable</key><string>Desk</string>
+<key>CFBundleIconFile</key><string>Desk.icns</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>8</string>
+<key>CFBundleShortVersionString</key><string>1.5.0</string>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSDocumentsFolderUsageDescription</key><string>Open a selected OpenCode workspace on this Mac.</string>
+<key>NSDesktopFolderUsageDescription</key><string>Open a selected desktop project on this Mac.</string>
+<key>NSRemovableVolumesUsageDescription</key><string>Open a project on your attached drive.</string>
+</dict></plist>
