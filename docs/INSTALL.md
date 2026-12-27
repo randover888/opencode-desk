@@ -4,10 +4,16 @@ Start with one Apple silicon Mac running macOS 14 or newer. Check **Apple menu �
 
 ## Install the app
 
-1. On the [GitHub release page](https://github.com/randover888/opencode-desk/releases), open the release for your version. Under **Assets**, download **OpenCode-Desk-Mac.dmg**. Leave the source ZIP for developers.
+1. Read the [v1.7.0 community release notes](https://github.com/randover888/opencode-desk/releases/tag/v1.7.0). Download [OpenCode-Desk-Mac.dmg](https://github.com/randover888/opencode-desk/releases/download/v1.7.0/OpenCode-Desk-Mac.dmg). The app has an ad hoc signature with no Apple Developer ID or notarization.
 2. Open the disk image in Downloads. Double-click **OpenCode Desk Community** and choose **Install and Open** to put a copy in your personal Applications folder. Alternatively, drag the app to the Applications shortcut, then launch the installed copy.
 3. Eject the OpenCode Desk disk in Finder. Next time, find **OpenCode Desk Community** with Spotlight.
-4. If macOS cannot verify the developer, stop and check the release notes and [Apple’s guidance](https://support.apple.com/102445). Keep Gatekeeper enabled. On a managed Mac, contact your administrator.
+## First open
+
+Apple has not notarized this community build. macOS may refuse to launch it. Unverified software can put your data at risk. If macOS warns of malware or damage, stop. Do not override those warnings.
+
+If macOS says it cannot verify the developer, check that the download came from this repository’s release page. The release includes **SHA256SUMS** for integrity checks. Only if you trust the source and are confident the app is intact, follow [Apple’s instructions for an app-specific exception](https://support.apple.com/102445). After trying to open the installed copy, go to **System Settings → Privacy & Security**. If **Open Anyway** is available for OpenCode Desk Community, review the prompt and decide whether to allow this copy. Keep Gatekeeper enabled. On managed Macs, ask your administrator.
+
+The Sparkle signatures protect update files. They do not verify the publisher with Apple.
 
 **Upgrading from 1.5 or 1.6?** Quit Desk and privately back up the support folder below. In Finder, choose **Go → Go to Folder**, enter `~/Applications`, and drag the new app there. Choose **Replace**. Open the new copy. Existing goals and permissions persist. Check your queue before restarting work.
 

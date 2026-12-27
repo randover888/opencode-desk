@@ -58,7 +58,7 @@ if [[ -n "${DEVELOPER_ID:-}" ]]; then
 fi
 cp docs/START.txt "$work/disk/Start Here.txt"
 if [[ -z "${DEVELOPER_ID:-}" ]]; then
-    echo "Local test build. This copy has no Apple notarization." >> "$work/disk/Start Here.txt"
+    echo "Community build. This copy has no Apple Developer ID or Apple notarization." >> "$work/disk/Start Here.txt"
 fi
 ln -s /Applications "$work/disk/Applications"
 dmg=dist/OpenCode-Desk-Mac.dmg

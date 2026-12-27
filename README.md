@@ -2,13 +2,13 @@
 
 **An all-in-one AI workstation for macOS.** Pick up a chat, edit the project, send work to agents and review their changes in one window. Start with one Mac or add your own Mac and Windows workers over Tailscale.
 
-[Mac releases](https://github.com/randover888/opencode-desk/releases) · [Setup walkthrough](docs/INSTALL.md) · [Agent routing](docs/MODELS.md#automated-agents) · [Pair devices](docs/PAIRING.md) · [First project](docs/GUIDE.md)
+[Download v1.7.0 for Mac](https://github.com/randover888/opencode-desk/releases/download/v1.7.0/OpenCode-Desk-Mac.dmg) · [Release notes](https://github.com/randover888/opencode-desk/releases/tag/v1.7.0) · [Setup walkthrough](docs/INSTALL.md) · [Agent routing](docs/MODELS.md#automated-agents) · [Pair devices](docs/PAIRING.md) · [First project](docs/GUIDE.md)
 
-> **Release status** 1.7.0 is available here as source. The Mac disk image is awaiting Apple signing and notarization. The [current public release](https://github.com/randover888/opencode-desk/releases/latest) uses the [source installer](docs/SOURCE.md).
+> **Community build** — This release uses an ad hoc signature and has no Apple Developer ID or Apple notarization. macOS may block the first launch. Read the [first-open instructions](docs/INSTALL.md#first-open) before installing. Keep Gatekeeper enabled.
 
 ## Start with one Mac
 
-**Version 1.7 includes a guided setup for Apple silicon Macs running macOS 14 or newer.** Look for **OpenCode-Desk-Mac.dmg** in the 1.7 release assets. Earlier releases and the source ZIP require a developer build.
+**Version 1.7 includes a guided setup for Apple silicon Macs running macOS 14 or newer.** Use the DMG for graphical installation. The source ZIP is for developers.
 
 1. Open the disk image, double-click **OpenCode Desk Community**, then choose **Install and Open**. Desk includes its own Python runtime.
 2. Choose **Local**, **Subscription or API**, or **Hybrid**. Setup helps you install OpenCode Desktop, suggests a model for your Mac and downloads local models through Ollama. Connect accounts directly in OpenCode Desktop.

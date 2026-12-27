@@ -6,8 +6,9 @@ to Applications and launch the installed copy. Eject this disk afterwards.
 Updating an older copy? Quit Desk first. Drag this app to the folder
 where your existing copy lives and choose Replace.
 
-If macOS cannot verify the app,
-stop and review Apple's guidance at https://support.apple.com/102445.
+If macOS cannot verify the app, stop and read the release notes.
+See Apple’s guidance at https://support.apple.com/102445.
+Do not override a malware or damage warning.
 Keep Gatekeeper on. Only open software you trust.
 
 Desk walks you through OpenCode, model selection and optional devices.
