@@ -159,7 +159,7 @@ function overview(){
  return head('AI workstation','Choose a workspace, open a chat or plan a project.','<div class="right">'+btn('models','Choose model','boxes','light')+btn('newGoal','New goal','plus','solid')+'</div>')+
  alertBox(D.err.observatory)+
  '<div class="twocol">'+Object.keys(S).map(machineTile).join('')+
- card(cap('Get started','square-terminal')+'<p class="fine">For interactive work, open a project and use /connect and /models in OpenCode. Choose a subscription or API provider, or use Ollama for local models.</p><p class="fine">Goals can use Ollama, a connected provider or both. Pair a Mac or Windows PC to share compute over Tailscale.</p><div class="machAction">'+btn('browse','Open project','folder-open','plain','data-m="local"')+btn('workers','Pair device','network','plain')+'</div>')+'</div>'+
+ card(cap('Get started','square-terminal')+'<p class="fine">Open Setup to connect OpenCode, download a model or test your workstation. Choose local, subscription or hybrid agents.</p><p class="fine">Goals can use Ollama, a connected provider or both. Pair a Mac or Windows PC to share compute over Tailscale.</p><div class="machAction">'+btn('browse','Open project','folder-open','plain','data-m="local"')+btn('workers','Pair device','network','plain')+'</div>')+'</div>'+
  card(cap('Resume work','history',btn('projects','All projects','arrow-up-right','plain'))+(rows.length?rows.map(chatLine).join(''):empty('No recent chats','Choose Open project to start your first session.')))
 }
 function recentEntries(){
@@ -176,7 +176,7 @@ function models(){
  const d=system(),all=d.models||[],rows=all.filter(m=>(!D.source||m.provider===D.source)&&matches(mid(m)+' '+(m.quant||'')+' '+names[m.provider]))
  const total=head('Models','Pick the service that will receive your prompt and project context.')+
  card(cap('Subscriptions & API providers','messages-square',btn('providers',D.pending.providers?'Loading…':'Choose provider model','boxes','light'))+
- '<p class="fine">Connect a supported plan such as ChatGPT Plus, Pro or GitHub Copilot with /connect in a project chat. Use /models to switch. Paid chats can send files to a provider and consume plan limits or API credits. Catalog listings do not guarantee access.</p>'+
+ '<p class="fine">Connect a supported plan such as ChatGPT Plus, Pro or GitHub Copilot in OpenCode Desktop → Connect provider. Use /models to switch. Paid chats can send files to a provider and consume plan limits or API credits. Catalog listings do not guarantee access.</p>'+
  (D.providers?'<div class="toolbar"><label><input id="paidModel" list="paidChoices" placeholder="Type or select a provider/model ID" autocomplete="off"></label><datalist id="paidChoices">'+D.providers.map(x=>'<option value="'+escAttr(x)+'"></option>').join('')+'</datalist>'+btn('paid','Chat','messages-square','light')+btn('providerGoal','Goal','plus','solid')+'</div>':'')+alertBox(D.err.providers))+
  head('Open models','Ollama models on this Mac and paired devices. Goals only use models that support tools.')+
  filterBox('Search model name or quantization',{'':'All devices',...names})
@@ -185,8 +185,9 @@ function models(){
  const data='data-index="'+idx+'"'
  return '<div class="modelrow"><div><b title="'+escAttr(m.id)+'">'+html(m.id)+'</b><small>'+html(names[m.provider])+(loaded?' · Loaded':'')+'</small></div><span>'+html(m.quant||'—')+'</span><span>'+gb(m.size)+'</span><span>'+count(m.context)+'</span><span>'+(m.tools?'Yes':'No')+'</span><div class="right">'+(m.provider==='desk-local'?btn('modelchat','Chat','','newmodel',data):'')+(m.tools?btn('pin','Goal','','newmodel',data):'')+'</div></div>'
  }).join('')
- return total+alertBox(D.err.observatory)+card('<div class="modelrow headings"><span>Model · '+rows.length+'</span><span>Quant</span><span>Size</span><span>Context</span><span>Tools</span><span></span></div>'+(items||empty('No matching models','Start Ollama and run ollama pull qwen3:4b, then refresh.')),'modeltable')
+ return total+alertBox(D.err.observatory)+card('<div class="modelrow headings"><span>Model · '+rows.length+'</span><span>Quant</span><span>Size</span><span>Context</span><span>Tools</span><span></span></div>'+(items||empty('No matching models','Open Setup → Models to choose and download an Ollama model.')),'modeltable')
 }
+window.setupChat=(model,external)=>modelChat(model,external)
 function modelChat(name,external){
  window.deskUI.browse((m,path)=>{
    if(m!=='local'){toast('For remote chats, use Projects and choose /models on that device.');return}
@@ -355,6 +356,6 @@ W.onclick=e=>{
 window.addEventListener('resize',()=>{if(D.page==='live')for(const l of liveList())snap(l)})
 window.addEventListener('focus',()=>{if(Date.now()-D.stamp>16000)sync()})
 setInterval(()=>{if(document.visibilityState==='visible'&&!document.querySelector('dialog[open]'))sync()},15000)
-window.stationHealth=()=>JSON.stringify({desk:JSON.parse(window.deskHealth()),source:D.snapshot?.source||D.err.observatory,models:system().models?.length,pc:!!D.snapshot?.windows,mac:!!D.snapshot?.local,ui:W.querySelectorAll('article').length})
+window.stationHealth=()=>JSON.stringify({desk:JSON.parse(window.deskHealth()),source:D.snapshot?.source||D.err.observatory,models:system().models?.length,pc:!!D.snapshot?.windows,mac:!!D.snapshot?.local,ui:W.querySelectorAll('article').length,setup:!!document.querySelector('#setup[open] .suGrid')})
 page('overview')
 })()

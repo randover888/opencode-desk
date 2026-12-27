@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'">
 <title>OpenCode Desk</title>
 <link rel="stylesheet" href="xterm.css"><link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="station.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="editor.css"></head>
+<link rel="stylesheet" href="station.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="editor.css"><link rel="stylesheet" href="setup.css"></head>
 <body data-host="local" data-page="overview">
 <nav id="dock" aria-label="Workstation">
 <div class="logo"><span class="brandmark"><i></i><i></i></span></div>
@@ -26,10 +26,11 @@
 <div class="dockfoot" title="Runs on this Mac"><i data-i="shield-check"></i></div>
 </nav>
 <div id="station">
-<div class="strip"><span class="wordmark">OpenCode <span>Desk</span></span><span class="slash">/</span><span id="sectionName">Observatory</span><span class="grow"></span><span id="syncStamp"></span><button id="sync" title="Refresh data (⌘R)" aria-label="Refresh"><i data-i="rotate-cw"></i></button></div>
+<div class="strip"><span class="wordmark">OpenCode <span>Desk</span></span><span class="slash">/</span><span id="sectionName">Observatory</span><span class="grow"></span><button id="setupButton" title="Set up Desk (⌘,)"><i data-i="sliders-horizontal"></i>Setup</button><span id="syncStamp"></span><button id="sync" title="Refresh data (⌘R)" aria-label="Refresh"><i data-i="rotate-cw"></i></button></div>
 <div id="workspace"></div>
 </div>
 <div id="toast" role="status" hidden></div>
+<dialog id="setup" aria-labelledby="setupTitle"></dialog>
 <dialog id="launchDialog"><form id="launchForm"><h2 id="launchTitle">Start a chat</h2><div id="launchBody"></div><div class="buttons"><button type="button" id="dismiss">Cancel</button><button type="submit" id="accept" class="primary">Open</button></div></form></dialog>
 <dialog id="deskModal"></dialog><dialog id="pathModal"></dialog>
 <aside>
@@ -54,4 +55,5 @@
 <dialog id="dialog"><h2>Disconnect this terminal?</h2><p>An active response could be interrupted. The saved chat will stay on its original machine.</p><div><button id="cancel">Keep open</button><button id="stop">Disconnect</button></div></dialog>
 <script src="icons.js"></script><script src="marked.js"></script><script src="purify.js"></script>
 <script src="xterm.js"></script><script src="addon-fit.js"></script><script src="app.js"></script><script src="editor.js"></script><script src="studio.js"></script><script src="station.js"></script>
+<script src="setup.js"></script>
 </body></html>

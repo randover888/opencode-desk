@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT=Path.home()/'Library/Application Support/OpenCode Desk Community'
 TS='/Applications/Tailscale.app/Contents/MacOS/Tailscale'
-MAC_PATH='export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/.opencode/bin:/Applications/OpenCode.app/Contents/Resources:$PATH"; '
+MAC_PATH='export PATH="/Applications/OpenCode Desk Community.app/Contents/Resources/Runtime/bin:$HOME/Applications/OpenCode Desk Community.app/Contents/Resources/Runtime/bin:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/.opencode/bin:/Applications/OpenCode.app/Contents/Resources:$PATH"; '
 MAC_PY=MAC_PATH+'python3 -IB -'
 MAC_CLI=MAC_PATH+'if [ -x /Applications/OpenCode.app/Contents/Resources/opencode-cli ]; then cli=/Applications/OpenCode.app/Contents/Resources/opencode-cli; else cli=opencode; fi; '
 def _state():

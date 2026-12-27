@@ -7,11 +7,20 @@
 <key>CFBundleExecutable</key><string>Desk</string>
 <key>CFBundleIconFile</key><string>Desk.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>9</string>
-<key>CFBundleShortVersionString</key><string>1.6.0</string>
+<key>CFBundleVersion</key><string>10</string>
+<key>CFBundleShortVersionString</key><string>1.7.0</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSDocumentsFolderUsageDescription</key><string>Open a selected OpenCode workspace on this Mac.</string>
 <key>NSDesktopFolderUsageDescription</key><string>Open a selected desktop project on this Mac.</string>
 <key>NSRemovableVolumesUsageDescription</key><string>Open a project on your attached drive.</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>SUFeedURL</key><string>https://github.com/randover888/opencode-desk/releases/latest/download/appcast.xml</string>
+<key>SUPublicEDKey</key><string>WoJ+3iH3rHQLYKZPhN8WKgNFzGWFrwT+1RRQBvkpe/I=</string>
+<key>SUVerifyUpdateBeforeExtraction</key><true/>
+<key>SURequireSignedFeed</key><true/>
+<key>SURequireFeedBundleIdentifier</key><true/>
+<key>SUSignedFeedFailureExpirationInterval</key><integer>0</integer>
+<key>SUAllowsPackageUpdates</key><false/>
+<key>SUEnableSystemProfiling</key><false/>
 </dict></plist>

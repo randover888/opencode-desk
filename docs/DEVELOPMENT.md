@@ -1,6 +1,6 @@
 # Development
 
-Use the [Mac prerequisites](INSTALL.md). The Swift shell hosts a nonpersistent WebKit view. The Python bridge handles metadata and pseudoterminals. The scheduler stores tasks in SQLite. The model adapter and SSH helpers run on the relevant device. Static assets and third-party notices ship in vendor.
+Use the [Mac prerequisites](SOURCE.md). The Swift shell hosts a nonpersistent WebKit view. The Python bridge handles metadata and pseudoterminals. The scheduler stores tasks in SQLite. The model adapter and SSH helpers run on the relevant device. Static assets and third-party notices ship in vendor.
 
 ```sh
 /usr/bin/python3 -B -m unittest discover -s tests -v
@@ -24,3 +24,11 @@ git diff --stat
 ```
 
 Review any dependency, generated icon and license changes before committing. Keep runtime data, caches, built apps and signing material out of source control.
+
+## Release a Mac disk image
+
+On an Apple silicon build host, use `scripts/distribute.sh --build-only` for a local build. It checks SHA-256 pins for [Sparkle](https://sparkle-project.org/documentation/) and [Python Build Standalone](https://github.com/astral-sh/python-build-standalone), bundles the runtime, libraries and license files, then verifies signatures. A Mac with Xcode and tar supporting zstd is required for packaging. The disk image is arm64 and targets macOS 14+.
+
+For public distribution, set `DEVELOPER_ID` to the full Developer ID Application identity and `NOTARY_PROFILE` to the notarytool Keychain profile. Run `scripts/distribute.sh`. The script signs nested code, submits the app and disk image to Apple and staples the tickets when those credentials are configured. Without an identity, the result is ad hoc signed for testing. Verify Gatekeeper acceptance and first launch on a clean Mac before promoting a notarized build.
+
+Sparkle uses the Keychain account matching the bundle identifier. Maintain a secure offline backup of the release key. Forks must generate their own keys, change the identifier, feed URL and release links, and update the public key. Bump the numeric build number and release version in Info.plist. Publish the matching DMG and **unchanged** appcast.xml together as GitHub release assets after verifying the archive and feed signatures. The app checks the latest release for that feed. See [Sparkle settings](https://sparkle-project.org/documentation/customization/).

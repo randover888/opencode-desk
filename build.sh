@@ -9,6 +9,10 @@ ditto docs "$app/Contents/Resources/Guides"
 cp src/*.{py,html,js,css} vendor/*.{js,css,LICENSE} "$app/Contents/Resources/"
 ditto src/skills "$app/Contents/Resources/skills"
 if [[ -f Desk.icns ]];then cp Desk.icns "$app/Contents/Resources/";fi
-/usr/bin/swiftc -swift-version 5 src/Desk.swift -o "$app/Contents/MacOS/Desk" -framework WebKit -framework AppKit
+flags=()
+if [[ -n "${DESK_FRAMEWORKS:-}" ]]; then
+    flags=(-D DISTRIBUTION -F "$DESK_FRAMEWORKS" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks)
+fi
+/usr/bin/swiftc -swift-version 5 "${flags[@]}" src/Desk.swift -o "$app/Contents/MacOS/Desk" -framework WebKit -framework AppKit
 /usr/bin/codesign --force --sign - --identifier io.github.randover888.opencodedesk "$app"
 /usr/bin/codesign --verify --deep "$app"

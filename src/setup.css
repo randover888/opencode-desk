@@ -1,0 +1,37 @@
+#setup{width:min(796px,94vw);max-width:none;height:min(636px,94vh);max-height:none;padding:0;color:#f0f1f5;background:#16191e;border:1px solid #393d46;border-radius:19px;box-shadow:0 36px 120px #0009;overflow:hidden}
+#setup[open]{display:grid;grid-template-rows:auto 1fr auto}
+#setup::backdrop{background:#08090bc9;backdrop-filter:blur(6px)}
+#setup div{display:block}
+#setup [hidden]{display:none!important}
+#setupButton{border:1px solid #383942;color:#ccc7ff}
+#setup header,#setup footer,#setup .suRow{display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap}
+#setup header,#setup footer{height:auto;margin:0;padding:15px 26px;background:#1c1f25;border:0}
+#setup header{border-bottom:1px solid #30343c}
+#setup footer{border-top:1px solid #30343c}
+#setup header button{background:none;border:0;color:#a7aeba;gap:7px;padding:6px}
+#setup header button[aria-current]{color:#cdc6ff}
+#setup header b{font:12px var(--mono);display:grid;place-items:center;width:23px;height:23px;background:#2c313a;border-radius:50%}
+#setup header button[aria-current] b{background:#bbb3ff;color:#14121f}
+#setup section{padding:23px 32px 28px;overflow:auto;min-height:0}
+#setup h2{font-size:26px;font-weight:620;letter-spacing:-.6px;margin:0}
+#setup p,#setup small{line-height:1.5;color:#b4bbc7;margin:7px 0 15px;user-select:text}
+#setup small{display:block;font-size:13px;margin:4px 0 0;font-weight:400}
+#setup .suRow{padding:13px 0;border-bottom:1px solid #2a2f37}
+#setup .grow{flex:1;min-width:100px;overflow-wrap:anywhere}
+#setup .suGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin:19px 0 22px}
+#setup .suGrid button{display:block;min-height:126px;padding:15px;text-align:left;background:#1c2027;border-color:#383d46;border-radius:12px}
+#setup .suGrid button[aria-pressed=true]{background:#2a273f;border-color:#aca1fd}
+#setup .suGrid svg{display:block;width:21px;height:21px;margin-bottom:13px;color:#c4bbff}
+#setup button:hover{background:#30343b;border-color:#8881bb}
+#setup .primary{background:#c2baff;color:#1d1930;border-color:transparent;padding:9px 17px}
+#setup label{display:block;margin:14px 0 4px;color:#ccd1db;font-size:13px}
+#setup input,#setup select{box-sizing:border-box;color:var(--fg);background:#101318;border:1px solid #3c424e;border-radius:8px;margin-top:6px;padding:9px;width:100%;font-size:14px;user-select:text}
+#setup .suGood{color:#9ae0c4}
+#setup .suHint,#setup #suMessage{color:#f2c990}
+#setup #suMessage{overflow-wrap:anywhere;font-size:13px;max-width:440px;user-select:text}
+#setup .suLabel{color:#bbb2fc;font-size:12px;letter-spacing:1.4px;font-weight:600;margin:0 0 9px;text-transform:uppercase}
+#setup .suBox{padding:15px 17px;background:#20252b;border-radius:12px;margin:14px 0}
+#setup .suBox p:last-child{margin-bottom:0}
+#setup code{display:block;overflow-wrap:anywhere;user-select:all;line-height:1.6;color:#bfe7d8;margin:6px 0}
+#setup .suRow button,#setup footer button{flex-shrink:0}
+#setup button:focus-visible{outline:2px solid #bcaaff}

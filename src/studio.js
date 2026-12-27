@@ -242,6 +242,13 @@ function form(title,content,action,accept){
 const input=(label,id,placeholder,max,def='',area=false)=>'<label>'+html(label)+(area?'<textarea rows="4"':'<input type="text"'+attr('value',def))+attr('name',id)+attr('placeholder',placeholder)+' required maxlength="'+max+'">'+(area?html(def)+'</textarea>':'')+'</label>'
 const select=(label,id,options,value)=>'<label>'+html(label)+'<select'+attr('name',id)+attr('id','field-'+id)+'>'+choose(options,value)+'</select></label>'
 function newJob(kind,init={}){
+ const preset=window.agentPreset
+ if(preset&&!init.model&&!init.provider&&!init.project&&(!init.machine||init.machine==='local')){
+   if(preset.mode==='account'||(preset.mode==='hybrid'&&kind==='goal')){
+     init={...init,provider:preset.account,scope:preset.mode==='hybrid'?'review':'all'}
+   }
+   if(preset.local)init={...init,model:'desk-local/'+preset.local}
+ }
  const add=kind==='add',goal=kind==='goal',p=add?getP(init.project):null
  let m=init.machine||p?.machine||'local',dir=init.directory||p?.directory||''
  const opts=B.snap?.routing?.choices||[]
@@ -259,7 +266,7 @@ function newJob(kind,init={}){
  '<div id="accountFields" hidden><div class="row"><b id="accountHost"></b>'+btn('reloadModels','Refresh','rotate-cw','plain')+'</div>'+
  '<small id="providerStatus" role="status"></small>'+
  select('Connected provider model','accountModel',[['','Select a model']],'')+
- (goal?select('Use provider for','scope',Object.entries(scopes),'all'):'')+
+ (goal?select('Use provider for','scope',Object.entries(scopes),init.scope||'all'):'')+
  '<small id="providerCost"></small><label class="ck"><input type="checkbox" name="approve" id="accountOK">I authorize this provider for the selected work, including automatic follow-ups within scope.</label></div>'
  const content=input(goal?'Project name':'Task name','title',goal?'Offline reading list':'Add a search field',goal?160:200)+
  input(goal?'What should the agents accomplish?':'Instructions','prompt',goal?'Describe the outcome, constraints and how to verify the result.':'Include the desired change and a way to check it.',goal?12000:16000,seed,true)+
@@ -308,8 +315,8 @@ function newJob(kind,init={}){
    catalog=result.models||[];loadedFor=host
    select.innerHTML=choose([['','Select an available model'],...catalog.map(id=>[id,id])],catalog.includes(preferred)?preferred:'')
    $('providerStatus').textContent=result.error||(catalog.length?
-     (preferred&&!catalog.includes(preferred)?'That chat model is unavailable to automated agents. ':'')+'Use a tool-capable model. Check /connect for the active account.':
-     'No connected models found. Sign in with /connect in an OpenCode chat on this device, then refresh.')
+     (preferred&&!catalog.includes(preferred)?'That chat model is unavailable to automated agents. ':'')+'Use a tool-capable model. Confirm the account in OpenCode Desktop.':
+     'No connected models found. Connect a provider in OpenCode Desktop on this device, then refresh.')
    hints()
  }
  function where(){ $('where').innerHTML=machine(m)+code(dir||'Select a trusted project folder') }
@@ -364,15 +371,7 @@ function newJob(kind,init={}){
  modal.querySelectorAll('input:not(#accountOK),textarea').forEach(el=>el.addEventListener('input',()=>{resetConsent();hints()}))
  if(usesProvider())listAccounts(init.provider||'')
 }
-function pair(target){
- form('Pair '+(target==='mac'?'a Mac':'a Windows PC'),input('SSH user and Tailscale IPv4','address','username@100.x.y.z',90)+
- input('ED25519 fingerprint on the worker','fingerprint','SHA256:…',60)+
- '<small>Read this fingerprint directly from the other computer. Pairing gives Desk SSH access as that user. Only connect computers you control.</small>','Verify and pair',async f=>{
-   const r=await request('local','workers',{action:'pair',target,address:f.get('address'),fingerprint:f.get('fingerprint')})
-   if(!r.paired){$('formErr').textContent=r.error||'Pairing failed.';return false}
-   B.devices[target]=r;enableWorker(target);render();$('sync').click();return true
- })
-}
+
 function record(project,task){
  form('Log a decision',input('Decision and rationale','detail','What did you decide, and what evidence led to it?',4000,'',true),'Save decision',f=>mutate('decision',{project,task,detail:f.get('detail')}))
 }
@@ -398,12 +397,12 @@ W.addEventListener('click',e=>{
  case 'workspace':browse(window.deskEditor.open,n);break
  case 'chats':window.navigateDesk('chats');switchTo(n);break
  case 'refresh':$('sync').click();break
- case 'pair':pair(n);break
+ case 'pair':window.openSetup(2,n);break
  case 'check':inventory(true);break
  case 'use':newJob('single',{skill:n,role:({'reviewer':'review','architect':'plan','researcher':'research','desk-ui-audit':'review','quality-assurance':'test','desk-release-check':'review','desk-local-inference':'research','desk-handoff':'docs'})[n]||'build'});break
  }
 })
-window.deskUI={get machines(){return Object.keys(S)},hosts,browse,withProvider:provider=>newJob('goal',{provider}),withModel:model=>newJob('goal',{model}),task:(machine,directory,file)=>newJob('single',{machine,directory,file}),goal:(machine,directory)=>newJob('goal',{machine,directory})}
+window.deskUI={scanWorkers,get machines(){return Object.keys(S)},hosts,browse,withProvider:provider=>newJob('goal',{provider}),withModel:model=>newJob('goal',{model}),task:(machine,directory,file)=>newJob('single',{machine,directory,file}),goal:(machine,directory)=>newJob('goal',{machine,directory})}
 window.studio={render,sync,snapshot,pages,enter(p){
  if(pages.includes(p))sync(false)
 

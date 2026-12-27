@@ -17,6 +17,7 @@ function post(body){window.webkit.messageHandlers.desk.postMessage(body)}
 function ask(machine,op,params,cb){
  const job='read-'+(++req);callbacks[job]={cb,done:false}
  post({job,machine,op,...params})
+ return job
 }
 window.deliver=(job,result)=>{
  const rec=callbacks[job]

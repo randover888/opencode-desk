@@ -1,15 +1,15 @@
 # Choose a model
 
-Use **Models** for an explicit selection or choose a provider inside a project chat. Interactive OpenCode and the automated queue have separate settings.
+Use **Setup** to save a starter preset. Use **Models** for an explicit selection or choose a provider inside a project chat. Interactive OpenCode and the automated queue have separate settings.
 
 ## Subscriptions and API access
 
-1. On the computer where the chat will run, open **Projects**, browse to a trusted folder and start **New chat**. Use the full OpenCode terminal for first-time sign-in.
-2. Type `/connect`. Choose the sign-in method your account supports.
+1. On the computer where the chat will run, open **OpenCode Desktop** and select **Connect provider**. You can launch it from **Desk → Setup → Models**.
+2. Choose the sign-in method your account supports.
    - **ChatGPT Plus or Pro** — choose OpenAI, then **Sign in with ChatGPT** if offered. Complete the official browser flow.
    - **GitHub Copilot** — choose GitHub Copilot and complete device authorization using the account that holds the subscription. Your organization may restrict access.
    - **API billing** — choose the provider and use its official API key option. API usage can be separately metered even when you have a chat subscription. Review spending limits and data handling before sending code.
-3. Type `/models` and select an available model. Verify the provider and model shown before sending a prompt. For a remote session, authenticate on that device. If browser login is difficult over SSH, sign in directly there as the same user.
+3. Return to Desk and select **Refresh models**. Pick a tool-capable model and confirm the active account. For a remote session, sign in directly on the worker as the same operating system user. Existing interactive chats also support OpenCode’s `/connect` and `/models` commands.
 4. For another chat on the controller, open **Models → Choose provider model**. Search the OpenCode catalog by provider or model, select the exact ID and click **Chat**. Pick a folder on **This Mac** and confirm. Desk starts OpenCode Mini with that ID. A catalog entry alone cannot activate a plan.
 5. To switch accounts or disconnect, use OpenCode’s own authentication controls. Do not paste tokens, device codes or cookies into Desk goals or issues.
 
@@ -17,11 +17,11 @@ The sign-in methods and models available depend on OpenCode, the provider and yo
 
 ## Automated agents
 
-OpenCode Desk 1.6.0 supports connected accounts in **Goals → New goal**, **Queue → New task**, **Add agent**, and tasks started from the editor or Skills. A provider-only workflow can run without Ollama. For a mixed workflow also set up [Ollama](#ollama).
+OpenCode Desk supports connected accounts in **Goals → New goal**, **Queue → New task**, **Add agent**, and tasks started from the editor or Skills. A provider-only workflow can run without Ollama. For a mixed workflow also set up [Ollama](#ollama).
 
 1. On the computer that owns the project, sign in to a [supported account](#subscriptions-and-api-access) with OpenCode. Use the same operating system account as the Desk worker. Verify your plan permits automated use and the model supports tools. If you intend to use a subscription, check that OpenCode is signed in through that plan. A model ID alone does not tell Desk how the request will be billed.
 2. In **New goal**, enter the outcome and use **Change** to choose a trusted folder. Keep **Plan and assign lanes** for an automated workflow. Start with a small lane limit. Select **Verify outputs with an independent reviewer** for a final check.
-3. Under **Model source**, choose **Subscription or API · OpenCode**. The list comes from OpenCode on the workspace computer. Select the exact model. If the list is empty, check `/connect` and `/models` on that computer, then click **Refresh**. From the main Models page you can also choose a provider model and click **Goal**.
+3. Under **Model source**, choose **Subscription or API · OpenCode**. The list comes from OpenCode on the workspace computer. Select the exact model. If the list is empty, check the provider connection in OpenCode Desktop on that computer, then click **Refresh**. From the main Models page you can also choose a provider model and click **Goal**.
 4. Choose **Use provider for** from the options below. For a mixed workflow, choose **Auto** or pin a specific Ollama model for the remaining roles.
 5. Review the scope, workspace and lane limit. Uncheck **Start when queued** to keep the project paused. Confirm the provider authorization last, then click **Create goal**. Changes to these choices clear approval. Open the goal to check each assignment and model. Click **Start lanes** when ready.
 
@@ -52,6 +52,10 @@ The lane limit counts automatic assignments after the planner. One assignment ma
 - Updating from 1.5 preserves previous local tasks. They have no external authorization. Back up your support folder before updating and restore the matching backup if downgrading.
 
 ## Ollama
+
+For a graphical install use **Setup → Local → Models → Get Ollama**. Launch the app, return to Desk, refresh and download a recommended model. This uses [Ollama’s local download interface](https://docs.ollama.com/api/pull). Your preset pins the selected local model for new goals. Check the [setup instructions](INSTALL.md) for first-run help.
+
+### Optional command-line steps
 
 Install [Ollama](https://ollama.com/download) on each device that will serve open models. Start the app or, for a CLI install, run `ollama serve` in its own terminal. Keep the default loopback address. In a second terminal run the following.
 

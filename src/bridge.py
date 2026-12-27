@@ -101,6 +101,9 @@ def model_id(value):
 def main(q):
     m=q['machine']
     if m not in ('local','windows','mac'):raise RuntimeError('Unknown worker.')
+    if q['op']=='setup' and m=='local':
+        import onboarding
+        say(**onboarding.run(q, say));return
     if q['op']=='tracks':
         import tracks
         say(**tracks.run(q));return

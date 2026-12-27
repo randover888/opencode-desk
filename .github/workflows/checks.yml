@@ -12,7 +12,7 @@ jobs:
           persist-credentials: false
       - name: Check scripts and JavaScript
         run: |
-          for file in build.sh *.command; do /bin/zsh -n "$file"; done
+          for file in build.sh scripts/*.sh *.command; do /bin/zsh -n "$file"; done
           for file in src/*.js; do node --check "$file"; done
       - name: Run offline tests
         run: /usr/bin/python3 -B -m unittest discover -s tests -v

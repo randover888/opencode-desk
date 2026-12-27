@@ -9,3 +9,9 @@ Desk runs with your macOS account’s permissions. Only open trusted projects. O
 - Never commit authentication files, prompts containing secrets, pairing files, databases, private keys or personal logs. Redact usernames, paths, IP addresses, account information and device identifiers from issue reports.
 
 For a security concern use **Security → Report a vulnerability** on GitHub if available. Otherwise open an issue requesting a private contact channel without disclosing technical details. For suspected exposure revoke the affected key or token first and disconnect affected workers. See [disconnect instructions](docs/NETWORK.md#disconnect-a-worker).
+
+## First run and updates
+
+The wizard stores only the preset and model identifiers in its preferences file. Catalog checks do not submit an inference prompt. Downloads contact Ollama’s registry through the local service. The disk image bundles Python and Sparkle. Sparkle checks GitHub according to your update preferences and verifies the feed and archive against the embedded public key. A signed update feed does not establish Apple notarization of a first install. Review the release notes before opening a build.
+
+The optional graphical pairing flow creates a local key without a passphrase after confirmation for unattended SSH. Keep FileVault enabled and revoke the public key on workers if the controller is lost. The worker grants shell access to the authorized key. Use the [restricted setup instructions](docs/PAIRING.md) and avoid administrator accounts.

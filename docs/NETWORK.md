@@ -1,4 +1,6 @@
-# Connect a Mac and Windows PC over Tailscale
+# Advanced Tailscale configuration and diagnostics
+
+For setup without Terminal, start with the [graphical pairing walkthrough](PAIRING.md).
 
 Run the Desk app on one **controller Mac**. Add up to **one remote Mac and one Windows PC**. Either worker can hold a project, run OpenCode, serve an Ollama model or do all three. Each computer keeps its own files and credentials. A single Mac works without this guide.
 
@@ -144,7 +146,7 @@ Windows administrators use a different default key file. Use the standard accoun
 
 1. If using this machine for inference, install [Ollama and a model](MODELS.md#ollama) on it. Keep Ollama on loopback and the worker signed in and awake. A worker can also just host files.
 2. On the controller, open **Workers → Pair device** next to the matching operating system.
-3. Enter the worker account and its Tailscale IPv4 together, for example `desk@100.64.0.11`. Paste the separate **host fingerprint from that worker’s screen**. Never use a value from an unverified network prompt.
+3. Select the worker by its Tailscale IPv4, then enter the short username separately. Paste the separate **host fingerprint from that worker’s screen**. Never use a value from an unverified network prompt.
 4. Click **Verify and pair**. Desk checks network ownership, OS, device identity, host key, SSH authentication, Python and OpenCode before saving a pairing. It uses strict host key checking, disables forwarding and ignores SSH aliases.
 5. Refresh Workers. Open **Projects**, select that machine and browse to **Desk Demo**. Try **Edit** with a harmless file and verify it appears on the worker. For a live chat choose **New chat**, check the device label, then use `/connect` and `/models` on the worker.
 6. For cross-machine inference, open **Models**, click **Goal** next to the worker’s downloaded model, and use **Change** to choose the controller’s demo folder. Verify the selected host and model in Goals. The model host receives prompts and relevant context. Files remain on the execution host. No folders are replicated.
