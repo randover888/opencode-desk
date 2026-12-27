@@ -112,6 +112,13 @@ class Selection(unittest.TestCase):
                 engine.run(t,lambda *a:None,lambda:False)
                 self.assertEqual(send.call_args.args[1]['model'],'desk-windows/compact:9b')
 
+    def test_auto_spreads_inference_without_moving_project(self):
+        with patch.object(engine.station,'overview',return_value=sample()),patch.object(engine,'_exchange') as send:
+            with engine._slots['windows']:
+                engine.run(job(model='auto',machine='mac'),lambda *a:None,lambda:False)
+                self.assertEqual(send.call_args.args[0],'mac')
+                self.assertEqual(send.call_args.args[1]['model'],'desk-local/small')
+
     def test_roles(self):
         with patch.object(engine.station,'overview',return_value=sample()),patch.object(engine,'_exchange') as send:
             for role in ['review','plan','research','build','test','docs']:

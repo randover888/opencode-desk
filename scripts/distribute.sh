@@ -56,6 +56,7 @@ if [[ -n "${DEVELOPER_ID:-}" ]]; then
     xcrun stapler staple "$app"
     xcrun stapler validate "$app"
 fi
+cp "docs/Headless Mac setup.txt" "$work/disk/"
 cp docs/START.txt "$work/disk/Start Here.txt"
 if [[ -z "${DEVELOPER_ID:-}" ]]; then
     echo "Community build. This copy has no Apple Developer ID or Apple notarization." >> "$work/disk/Start Here.txt"

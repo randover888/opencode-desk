@@ -1,6 +1,6 @@
 # Add a computer without Terminal
 
-The first Mac runs Desk and coordinates work. You can pair one additional Mac and one Windows PC. Each computer keeps its own projects and sign-ins. Desk can send work or model requests between them. Pairing grants command-line access under the worker account. Use dedicated standard accounts and computers you control.
+The first Mac runs Desk and coordinates work. You can pair multiple Macs and one Windows PC. Each computer keeps its own projects and sign-ins. Desk can send work or model requests between them. Pairing grants command-line access under the worker account. Use dedicated standard accounts and computers you control.
 
 ## Make a private network
 
@@ -11,10 +11,12 @@ The first Mac runs Desk and coordinates work. You can pair one additional Mac an
 
 ## Add another Mac
 
-1. Install the [Desk disk image and OpenCode](INSTALL.md) on the second Mac under the standard worker account. Keep Desk in Applications or the account’s Applications folder so the worker can use its bundled Python. If using the worker for local inference, also set up Ollama there. Connect any paid account directly on the worker.
-2. On the second Mac choose **Setup → Devices → Use this Mac as a worker → Open Sharing**. Under **System Settings → General → Sharing → Remote Login**, choose **Only these users** and add just this account. Leave full disk access off. Enable Remote Login on a trusted network. A Mac may listen on other interfaces too. Restrict access with your firewall or administrator. See [Apple’s guide](https://support.apple.com/guide/mac-help/allow-a-remote-computer-to-access-your-mac-mchlp1066/mac).
+[Using MacBooks with broken displays? Start here.](HEADLESS.md)
+
+1. Install the [Desk disk image and OpenCode](INSTALL.md) on each worker Mac under the standard worker account. Keep Desk in Applications or the account’s Applications folder so the worker can use its bundled Python. If using the worker for local inference, also set up Ollama there. Connect any paid account directly on the worker.
+2. On the worker Mac choose **Setup → Devices → Use this Mac as a worker → Open Sharing**. Under **System Settings → General → Sharing → Remote Login**, choose **Only these users** and add just this account. Leave full disk access off. Enable Remote Login on a trusted network. A Mac may listen on other interfaces too. Restrict access with your firewall or administrator. See [Apple’s guide](https://support.apple.com/guide/mac-help/allow-a-remote-computer-to-access-your-mac-mchlp1066/mac).
 3. Back in Desk, click **Find devices**. Paste the Mac public line from the first Mac. It starts with a restriction to the controller’s exact address. Verify this line with the first Mac and select **Review access**. Only click **Allow access** if it matches. The app appends this key to the worker account’s authorized keys. It leaves other entries intact.
-4. Read the short username, address and SHA256 fingerprint from the worker screen. Copy the fingerprint through a trusted channel. Return to the controller to finish below.
+4. Read the short username, address and SHA256 fingerprint from the worker screen. Choose **Copy pairing details** and transfer the text privately. Return to the controller to finish below.
 
 ## Add a Windows PC
 
@@ -29,7 +31,7 @@ These one-time steps use Windows Settings, File Explorer, Services and Notepad. 
 
 ## Verify and use
 
-1. On the first Mac, choose **Setup → Devices → Find devices**. Select the worker, enter its short username and paste the fingerprint or the Windows public host line. Never use a fingerprint supplied by an unverified network prompt.
+1. On the first Mac, choose **Setup → Devices → Find devices**. Select the worker, paste **pairing details** for a Mac, or enter the short username and fingerprint or public host line for Windows. Never use a fingerprint supplied by an unverified network prompt.
 2. Click **Verify and pair**. Desk checks owner, device ID, operating system, host key, login, Python and OpenCode before saving. An identity mismatch stops the connection. Never ignore a mismatch.
 3. Open **Workers** and check that the device is online. In **Projects** browse that device and open a disposable folder. For automated work, choose **Goals → New goal → Change** and select the worker folder. Check the model and location before starting. To use a worker’s local model with files on your first Mac, choose that model in **Models → Goal** and select a project on **This Mac**.
 4. Keep the controller and any required workers awake. File locations and credentials stay separate. Prompts, file contents, outputs and test data can cross devices or reach approved providers. [Review model access](MODELS.md#automated-agents).

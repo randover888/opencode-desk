@@ -48,6 +48,49 @@ class Pairing(unittest.TestCase):
         self.assertIn(str(self.dir/'mac.host'),result)
         cmd,cwd=bridge.command('mac',{'gen':'2','directory':'/Users/desk/Test & More','id':'ses_1'},False)
         self.assertTrue(cmd[-1].endswith("--session ses_1 '/Users/desk/Test & More'"))
+    def test_many_macs(self):
+        import engine, tracks, routing, editor
+        first=workers.pair(self.request)
+        self.assertEqual(first['machine'],'mac')
+        original=(self.dir/'mac.json').read_bytes()
+        ids=['mac']
+        for i in range(3,9):
+            ip='100.99.3.'+str(i)
+            self.tail['Peer'][ip]=dict(self.peer,ID='node-'+str(i),TailscaleIPs=[ip])
+            q=dict(self.request,address='desk@'+ip)
+            m=workers.pair(q)['machine']
+            self.assertNotIn(m,ids)
+            ids.append(m)
+            self.assertEqual(workers.pair(q)['machine'],m)
+            cmd,_=bridge.command(m,dict(gen='2',directory='/Users/desk/Test',id='ses_1'),False)
+            self.assertEqual(cmd[-2],ip)
+            self.assertIn('caffeinate',cmd[-1])
+            self.assertIn(m+'.host',' '.join(cmd))
+            self.assertEqual(tracks.location(m,'/Users/desk/Test')[0],m)
+            mid='desk-'+m+'/model:1'
+            self.assertTrue(routing.local_id(mid))
+            self.assertEqual(engine.device(mid),m)
+            self.assertIsNot(engine._slots[m],engine._slots['mac'])
+            with patch.object(workers,'execute',return_value={}) as call:
+                editor.run(dict(machine=m))
+                self.assertEqual(call.call_args.args[0],m)
+        self.assertEqual(original,(self.dir/'mac.json').read_bytes())
+        self.assertEqual(set(workers.roster()['devices']),set(ids))
+        self.peer['Online']=False
+        status=workers.status()['devices']
+        self.assertFalse(status['mac']['online'])
+        self.assertTrue(all(status[m]['online'] for m in ids[1:]))
+        self.peer['Online']=True
+        self.assertTrue(workers.status('mac')['online'])
+        with self.assertRaises(RuntimeError):
+            workers.pair(dict(q,address='other@'+ip))
+        self.tail['Peer'][ip]['ID']='replacement'
+        with self.assertRaises(RuntimeError):workers.pair(q)
+        with self.assertRaises(RuntimeError):workers.ssh(m)
+        for bad in ('mac-../windows','mac-*','mac-123','mac-0123456789abcdef/','mac-123456789abcdefg'):
+            self.assertFalse(workers.valid(bad))
+            self.assertIsNone(workers.config(bad))
+
     def test_folders(self):
         with patch.object(workers,'execute',return_value={'roots':[]}) as call:
             self.assertEqual(station.folders('mac',''),{'roots':[]})

@@ -14,6 +14,7 @@ import time
 import unicodedata
 
 import routing
+import workers as transport
 
 ROOT = Path.home()/'Library/Application Support/OpenCode Desk Community'
 LIMIT = 3
@@ -102,7 +103,7 @@ def text(v, name, limit, optional=False):
     return v.strip()
 
 def location(machine, directory):
-    if machine not in ('local','windows','mac'):
+    if not transport.valid(machine):
         raise ValueError('Choose a workstation.')
     directory = text(directory,'folder',1800)
     win = machine == 'windows'
@@ -126,7 +127,7 @@ def lead_for(params,q,default=DEFAULT_LEAD):
     if params[2]!='delegate':
         return 'auto'
     value = text(q.get('lead',default),'lead model',240)
-    if not re.fullmatch(r'auto|(?:desk-local|desk-mac|desk-windows)/[a-zA-Z0-9._:-]+',value):
+    if not re.fullmatch(r'auto|(?:desk-local|desk-mac(?:-[0-9a-f]{16})?|desk-windows)/[a-zA-Z0-9._:-]+',value):
         raise ValueError('Choose a private lead model.')
     return value
 
@@ -539,7 +540,7 @@ def spawn(db,t,summary,offered):
         # The engine checks live capacity again when the child starts.
         preferred = ''
         if (t['model']=='delegate' and isinstance(offered,list) and model in offered and
-                re.fullmatch(r'(?:desk-local|desk-mac|desk-windows)/[a-zA-Z0-9._:-]+',model)):
+                re.fullmatch(r'(?:desk-local|desk-mac(?:-[0-9a-f]{16})?|desk-windows)/[a-zA-Z0-9._:-]+',model)):
             preferred = model
         child = insert(db,p,params,title,body,role,[key]+[added[n-1] for n in depends],key,preferred,files,gate)
         added.append(child)

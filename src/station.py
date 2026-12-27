@@ -32,8 +32,8 @@ def sample(machine,provider):
 def overview():
     import engine
     data=dict(source='Desk monitor',launchable=[],current=dict(t=int(time.time()),models=[]))
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        jobs={m:pool.submit(sample,m,p) for p,m in engine.HOSTS.items() if m=='local' or workers.config(m)}
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        jobs={m:pool.submit(sample,m,p) for p,m in engine.hosts().items() if m=='local' or workers.config(m)}
         for machine,job in jobs.items():
             hw,service=job.result()
             if not hw:

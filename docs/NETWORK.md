@@ -2,10 +2,10 @@
 
 For setup without Terminal, start with the [graphical pairing walkthrough](PAIRING.md).
 
-Run the Desk app on one **controller Mac**. Add up to **one remote Mac and one Windows PC**. Either worker can hold a project, run OpenCode, serve an Ollama model or do all three. Each computer keeps its own files and credentials. A single Mac works without this guide.
+Run the Desk app on one **controller Mac**. Add **multiple remote Macs and one Windows PC**. Each worker can hold a project, run OpenCode, serve an Ollama model or do all three. Each computer keeps its own files and credentials. A single Mac works without this guide.
 
 ```text
-Controller Mac  ── Tailscale + OpenSSH on TCP 22 ── Remote Mac
+Controller Mac  ── Tailscale + OpenSSH on TCP 22 ── Remote Macs
       │                                              └─ optional Ollama on loopback
       ├─────────── Tailscale + OpenSSH on TCP 22 ── Windows PC
       │                                              └─ optional Ollama on loopback
@@ -168,4 +168,4 @@ Sign in with `/connect` as the worker account on the machine holding the project
 
 Pause the queue, cancel outstanding tasks for the device and quit Desk. Remove only the Desk key line from that worker’s authorized_keys. Disable Remote Login or sshd and remove Desk-specific firewall access if installed solely for this purpose. Restore any pre-existing firewall policy you changed.
 
-On the controller, in Finder use **Go → Go to Folder** and enter `~/Library/Application Support/OpenCode Desk Community`. Move the matching pair of files (`mac.json` and `mac.host`, or `windows.json` and `windows.host`) out of that folder. For replacement hardware, archive the whole directory first and start with a fresh queue so old assignments cannot run on the new device. Keep backups private. Remove the dedicated key only when it is no longer used by any worker.
+On the controller, in Finder use **Go → Go to Folder** and enter `~/Library/Application Support/OpenCode Desk Community`. Move the matching pair of files (`mac.json` and `mac.host`, `mac-<id>.json` and `mac-<id>.host` for each additional Mac, or `windows.json` and `windows.host`) out of that folder. Check the username, address and name inside the JSON file before moving it. Leave `first-mac.node` in place to reserve the original identity. For replacement hardware, archive the whole directory first and start with a fresh queue so old assignments cannot run on the new device. Keep backups private. Remove the dedicated key only when it is no longer used by any worker.

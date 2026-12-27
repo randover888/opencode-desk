@@ -76,7 +76,7 @@ def inspect():
     hw = computer.hardware()
     ram = round(hw.get('memory', 0)/2**30)
     service = inference.sample('desk-local')
-    return dict(chip=hw.get('chip', 'Mac'), ram=ram, free=round(shutil.disk_usage(Path.home()).free/10**9, 1),
+    return dict(power=hw.get('power'), sleepMinutes=hw.get('sleepMinutes'), chip=hw.get('chip', 'Mac'), ram=ram, free=round(shutil.disk_usage(Path.home()).free/10**9, 1),
                 sizes=SIZES, recommended=recommend(ram), client=client_version(), scheduler=tracks.online(),
                 desktop=Path('/Applications/OpenCode.app').exists(), ollama=Path('/Applications/Ollama.app').exists(),
                 tailscale=Path(workers.TS).exists(), online=service['online'],
@@ -102,9 +102,8 @@ def check(data):
             ids = []
         add('Account catalog', preset['account'] in ids, preset['account'],
             'Reconnect in OpenCode and refresh models.')
-    for name in workers.SYSTEMS:
-        if workers.config(name):
-            status = workers.status(name)
+    for name,status in workers.status()['devices'].items():
+        if status['paired']:
             add(status.get('name', name), status['online'], 'Verified SSH, Python and OpenCode.',
                 status.get('reason', 'Reconnect Tailscale on both devices.'))
     return dict(checks=rows)

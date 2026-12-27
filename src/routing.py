@@ -13,7 +13,7 @@ SCOPES = {
 
 def local_id(value):
     return isinstance(value, str) and bool(re.fullmatch(
-        r'auto|delegate|(?:desk-local|desk-mac|desk-windows)/[A-Za-z0-9._:-]+', value))
+        r'auto|delegate|(?:desk-local|desk-mac(?:-[0-9a-f]{16})?|desk-windows)/[A-Za-z0-9._:-]+', value))
 
 
 def authorize(q, params):

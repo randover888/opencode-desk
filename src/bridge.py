@@ -1,6 +1,7 @@
 """JSON bridge for one metadata request or one interactive OpenCode terminal."""
 from pathlib import Path
 import sys,os,re,json,subprocess as sp,base64,select,signal,struct,pty,termios,fcntl,time,shutil
+import workers
 from catalog import catalog
 BASE=Path(__file__).resolve().parent
 CLI='/Applications/OpenCode.app/Contents/Resources/opencode-cli'
@@ -12,29 +13,27 @@ def say(**obj):
     print(json.dumps(obj,ensure_ascii=True,separators=(',',':')),flush=True)
 def read(machine,q):
     if machine=='local':return catalog(q)
-    import workers
     source=(BASE/'catalog.py').read_text().split("if __name__==")[0]
     source+="\nprint(json.dumps(catalog("+repr(q)+"),ensure_ascii=True))\n"
     return workers.execute(machine,source,timeout=24)
 
 def command(machine,row,new):
     gen=row['gen'];folder=row['directory'];sid=row['id']
-    if machine not in ('local','mac','windows'):raise RuntimeError('Unknown worker.')
+    if not workers.valid(machine):raise RuntimeError('Unknown worker.')
     args=[] if new else ['--session',sid]
     if machine=='local':
         if gen!='2':raise RuntimeError('Start a new chat for legacy sessions.')
         if not Path(CLI).is_file():raise RuntimeError('Install OpenCode 2. See the setup guide.')
         return [CLI,*args,folder],folder
-    if machine=='mac':
-        import workers,shlex
+    if workers.is_mac(machine):
+        import shlex
         if gen!='2' or not folder.startswith('/') or '..' in Path(folder).parts:raise RuntimeError('Choose a current OpenCode 2 project on the remote Mac.')
-        ssh=workers.ssh('mac')
-        remote=workers.MAC_CLI+'exec "$cli" '+shlex.join([*args,folder])
+        ssh=workers.ssh(machine)
+        remote=workers.MAC_CLI+'exec /usr/bin/caffeinate -i "$cli" '+shlex.join([*args,folder])
         return [*ssh[:-1],'-tt',ssh[-1],remote],str(Path.home())
     # Only OpenCode session IDs and paths just re-read from that PC are used.
     if not re.fullmatch(r'[a-zA-Z]:[\\/][^"\r\n&|%<>^!$`]*',folder):
         raise RuntimeError('This Windows path needs to be opened directly in OpenCode.')
-    import workers
     if gen!='2':raise RuntimeError('Start a new chat for legacy sessions.')
     ssh=workers.ssh(machine)
     remote='opencode '+(' '.join(args)+' ' if args else '')+'"'+folder.rstrip(chr(92)+'/')+'"'
@@ -100,7 +99,7 @@ def model_id(value):
 
 def main(q):
     m=q['machine']
-    if m not in ('local','windows','mac'):raise RuntimeError('Unknown worker.')
+    if not workers.valid(m):raise RuntimeError('Unknown worker.')
     if q['op']=='setup' and m=='local':
         import onboarding
         say(**onboarding.run(q, say));return
@@ -111,8 +110,7 @@ def main(q):
         import editor
         say(**editor.run(q));return
     if q['op']=='workers':
-        import workers
-        say(**(workers.pair(q) if q.get('action')=='pair' else workers.status()));return
+        say(**(workers.pair(q) if q.get('action')=='pair' else workers.roster() if q.get('action')=='list' else workers.status()));return
     if q['op']=='capabilities':
         import capabilities
         say(**capabilities.inventory(q.get('check') is True));return
@@ -124,7 +122,6 @@ def main(q):
         if m=='local':
             say(**provider_runtime.catalog_for_agents())
         else:
-            import workers
             source=(BASE/'provider_runtime.py').read_text()+'\nprint(json.dumps(catalog_for_agents()))\n'
             say(**workers.execute(m,source,timeout=40))
         return

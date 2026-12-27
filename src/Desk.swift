@@ -170,10 +170,14 @@ final class Desk: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
     #endif
     @objc func setup(){web.evaluateJavaScript("window.openSetup?.()")}
     func resource(_ key:String) {
+        if key=="guide" {
+            NSWorkspace.shared.open(src.appendingPathComponent("Guides/Headless Mac setup.txt"))
+            return
+        }
         let apps=["client":"OpenCode","ollama":"Ollama","tailscale":"Tailscale"]
         let links=["client":"https://opencode.ai/download","ollama":"https://ollama.com/download/mac","tailscale":"https://tailscale.com/download/mac",
+                   "battery":"x-apple.systempreferences:com.apple.Battery-Settings.extension",
                    "sharing":"x-apple.systempreferences:com.apple.Sharing-Settings.extension",
-                   "guide":"https://github.com/randover888/opencode-desk/blob/main/docs/PAIRING.md",
                    "models":"https://ollama.com/library/qwen3",
                    "accounts":"https://opencode.ai/docs/providers/"]
         if let name=apps[key] {

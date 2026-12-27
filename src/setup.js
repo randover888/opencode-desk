@@ -27,8 +27,9 @@ const call=(action,params={})=>new Promise(resolve=>{
 const provider=()=>pref.mode!=='local'
 const local=()=>pref.mode!=='account'
 function first(){
- return '<div class="suLabel">OpenCode Desk · 1.7</div>'+title('How should your agents work?','Choose a starting point for new goals on this Mac. You can change it for each project.')+
+ return '<div class="suLabel">OpenCode Desk · 1.8</div>'+title('How should your agents work?','Choose a starting point for new goals on this Mac. You can change it for each project.')+
  '<div class="suGrid">'+modes.map(([key,label,i,desc])=>'<button data-su="mode-'+key+'" aria-pressed="'+(key===pref.mode)+'"'+(busy?' disabled':'')+'>'+icon(i)+'<strong>'+label+'</strong><small>'+desc+'</small></button>').join('')+'</div>'+
+ row('Setting up a spare Mac?','Skip model selection and connect to your main Mac.',button('worker','Use as worker'))+
  row(state.chip||'This Mac',state.chip?state.ram+' GB memory · '+state.free+' GB free storage':'Checking hardware…',button('refresh','Check again'))+
  row('OpenCode Desktop',state.client?'Version '+state.client+' detected':'Required. Download the Mac app, drag it into Applications, open it once and check again.',link('client',state.desktop?'Open OpenCode':'Get OpenCode'))+
  '<p>'+(provider()?'Desk asks for approval before starting external work. Provider limits and charges can apply.':'Setup contacts Ollama on this Mac. Model downloads require an internet connection.')+'</p>'
@@ -57,19 +58,22 @@ function network(){
  '<div class="suRow">'+button('discover','Find devices')+link('guide','Step-by-step guide')+button('worker',target==='worker'?'Use as controller':'Use this Mac as a worker')+'</div>'
  if(!net.ip)return body+(target==='worker'?'<p>Connect Tailscale and click Find devices to continue.</p>':'')
  if(target==='worker'){
-   return body+box('<b>Set up this Mac as a worker</b><p>In Sharing, enable Remote Login for this standard user only. Limit SSH to your controller. Keep full disk access off. Then click Find devices.</p>'+
+   return body+row('OpenCode 2',state.client?'Detected · '+state.client:'Install in Applications and open once before pairing.',link('client',state.desktop?'Open OpenCode':'Get OpenCode'))+
+   row([state.power,state.sleepMinutes===0?'Idle sleep off':state.sleepMinutes?'Idle sleep in '+state.sleepMinutes+' min':''].filter(Boolean).join(' · ')||'Keep this Mac reachable','Plug in, leave the lid open and prevent automatic sleep on power in Battery → Options. The display can sleep.',link('battery','Open Battery'))+
+   box('<b>Set up this Mac as a worker</b><p>In Sharing, enable Remote Login for this standard user only. Limit SSH to your controller. Keep full disk access off. Then click Find devices.</p>'+
      link('sharing','Open Sharing')+input('line','Paste the restricted public line from your controller',line)+
      '<p>Access lets the controller run commands as you. Verify its address and key.</p>'+button('authorize','Review access'))+
-     box('<strong>Give these to your controller</strong><code>'+html(net.user)+'@'+html(net.ip)+'</code><code>'+html(net.fingerprint||'Enable Remote Login, then find devices again.')+'</code>'+(net.fingerprint?button('copyfp','Copy fingerprint'):''))
+     box('<strong>Give these to your controller</strong><code>'+html(net.user)+'@'+html(net.ip)+'</code><code>'+html(net.fingerprint||'Enable Remote Login, then find devices again.')+'</code>'+(net.fingerprint?button('copyfp','Copy pairing details'):''))
  }
  const peers=net.peers||[], selected=peers.find(p=>p.ip===peer)
- body+=options('peer','Online devices',[['','Choose a Mac or Windows PC'],...peers.map(p=>[p.ip,p.name+' · '+p.ip+' · '+(p.machine==='mac'?'Mac':'Windows')])],peer)
+ body+=options('peer','Online devices',[['','Choose a Mac or Windows PC'],...peers.map(p=>[p.ip,(p.paired?'Paired · ':'')+p.name+' · '+p.ip+' · '+(p.machine==='mac'?'Mac':'Windows')])],peer)
  if(!peers.length)body+='<p>Wake the other device, check its account and try Find devices again.</p>'
  if(!selected)return body
  const mac=selected.machine==='mac', key=net[selected.machine]
- body+=box('<b>1 · Authorize this Mac</b><p>'+(mac?'On the second Mac, open Desk → Setup → Devices → Use this Mac as a worker. Transfer the public line privately.':'Follow the Windows guide to restrict the firewall to '+html(net.ip)+', then add the public line to the worker’s authorized_keys file.')+'</p>'+
+ body+=box('<b>1 · Authorize this Mac</b><p>'+(mac?'On the worker Mac, open Desk → Setup → Devices → Use this Mac as a worker. Transfer the public line privately.':'Follow the Windows guide to restrict the firewall to '+html(net.ip)+', then add the public line to the worker’s authorized_keys file.')+'</p>'+
      (key?'<code>'+html(key)+'</code>'+button('copykey','Copy public line'):button('key','Create Desk key')))
  return body+box('<b>2 · Verify '+html(selected.name)+'</b><small>Read the host identity directly from the worker. Only trust a device you control.</small>'+
+    (mac?input('details','Paste pairing details from the worker to fill both fields',''):'')+
     input('user','Short username on the worker',user)+input('fp',mac?'Worker SHA256 fingerprint':'Worker SHA256 fingerprint or contents of ssh_host_ed25519_key.pub',fp)+
     '<div class="suRow">'+button('pair','Verify and pair')+'</div>')
 }
@@ -88,7 +92,7 @@ function render(keep=false){
  dialog.innerHTML='<header>'+steps.map((t,i)=>'<button data-su="step-'+i+'" '+(i===step?'aria-current="step"':'')+(busy?' disabled':'')+'><b>'+(i+1)+'</b>'+t+'</button>').join('')+
  '<span class="grow"></span>'+button('close',done?'Close':'Later')+'</header><section>'+[first,models,network,review][step]()+'</section><footer>'+
  (step&&!done?button('back','Back'):'')+'<span id="suMessage" role="status">'+html(busy||message)+'</span><span class="grow"></span>'+
- (busy==='Starting download…'?'<button data-su="stop">Stop download</button>':button(done?'close':'next',done?'Done':step===3?'Save preset':step===2?'Continue':step===1?'Next · Devices' :'Next · Models','primary'))+'</footer>'
+ (busy==='Starting download…'?'<button data-su="stop">Stop download</button>':button(done||step===2&&target==='worker'?'close':'next',done||step===2&&target==='worker'?'Done':step===3?'Save preset':step===2?'Continue':step===1?'Next · Devices' :'Next · Models','primary'))+'</footer>'
  dialog.querySelector('section').scrollTop=y||0
  if(busy)dialog.querySelectorAll('select,input').forEach(el=>el.disabled=true)
 }
@@ -116,7 +120,7 @@ async function discover(action='discover'){
  if(r.error){net={};message=r.error;return}
  net=r
  if(!net.peers.some(p=>p.ip===peer)){
-   peer=net.peers.find(p=>p.machine===target)?.ip||''
+   peer=net.peers.find(p=>p.machine===target&&!p.paired)?.ip||''
    fp='';user=''
  }
 }
@@ -131,6 +135,13 @@ async function go(n){
 dialog.oncancel=e=>{if(busy)e.preventDefault()}
 dialog.oninput=e=>{
  const id=e.target.id.slice(3),v=e.target.value
+ if(id==='details'){
+   const match=v.trim().match(/^([\w.-]+)@([\d.]+)\s+(SHA256:[a-zA-Z0-9+/]{43})$/)
+   user=fp=''
+   if(match&&match[2]===peer){user=match[1];fp=match[3]}
+   $('su-user').value=user;$('su-fp').value=fp
+   $('suMessage').textContent=!v?'':fp?'Check the identity before pairing.':'Details must match the selected Mac.'
+ }
  if(id==='fp')fp=v
  if(id==='user')user=v
  if(id==='line')line=v
@@ -165,7 +176,7 @@ dialog.onclick=async e=>{
    return
  }
  if(action==='copykey'||action==='copyfp'){
-   const value=action==='copyfp'?net.fingerprint:net[net.peers.find(p=>p.ip===peer)?.machine]
+   const value=action==='copyfp'?net.user+'@'+net.ip+' '+net.fingerprint:net[net.peers.find(p=>p.ip===peer)?.machine]
    if(value){post({job:'copy',op:'copy',value});message='Copied to the clipboard.'}
    render(true);return
  }
@@ -181,7 +192,7 @@ dialog.onclick=async e=>{
       if(r.downloaded){results=[];pref.local=download;await inspect();message=state.models.includes(download)?'Model installed.':'Refresh to check tool support.'}
       else message=r.error
    }
-   if(action==='discover'||action==='key')await discover(action)
+   if(action==='discover'||action==='key'){if(target==='worker')await inspect();await discover(action)}
    if(action==='authorize'){
       const r=await call('authorize',{line:line.trim()})
       message=r.authorized?'Access granted. Pair from your controller.':r.error
@@ -189,7 +200,16 @@ dialog.onclick=async e=>{
    if(action==='pair'){
      const r=await call('pair',{target:net.peers.find(p=>p.ip===peer)?.machine,address:user.trim()+'@'+peer,fingerprint:fp.trim()})
      message=r.error||r.reason||(r.online?'Paired and verified.':'Check worker connectivity.')
-     if(r.paired){window.deskUI.scanWorkers();results=[]}
+     if(r.paired){
+       window.deskUI.scanWorkers();results=[]
+       if(r.online&&r.machine!=='windows'){
+         const selected=net.peers.find(p=>p.ip===peer)
+         selected.paired=true
+         peer=user=fp=''
+         message=selected.name+' verified. Choose another Mac above or finish setup.'
+         dialog.querySelector('section').scrollTop=0
+       }
+     }
    }
    if(action==='check'){
      const r=await call('check',pref)

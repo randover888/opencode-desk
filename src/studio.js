@@ -13,6 +13,7 @@ const badge=(s,label)=>'<span class="sbadge '+txt(s)+'">'+html(label||s)+'</span
 const head=(t,s,cmd='')=>'<div class="whead"><div><h1>'+t+'</h1><div class="intro">'+s+'</div></div><div class="right">'+cmd+'</div></div>'
 const card=(s,c='')=>'<article class="card '+c+'">'+s+'</article>'
 const cap=(t,i,right='')=>'<div class="cap">'+icon(i)+'<h2>'+html(t)+'</h2><div class="grow"></div>'+right+'</div>'
+const modelLabel=id=>String(id||'').replace(/^desk-(mac(?:-[0-9a-f]{16})?)(?=\/)/,(_,m)=>hosts[m]||m)
 const machine=m=>'<span class="machine '+txt(m)+'">'+icon(symbols[m]||'laptop')+html(hosts[m]||'Worker')+'</span>'
 const code=x=>'<code>'+html(x)+'</code>'
 const warn=s=>s?'<div class="warning">'+icon('circle-alert')+html(s)+'</div>':''
@@ -70,21 +71,24 @@ async function mutate(action,args={},m='local',go=false){
 }
 function enableWorker(m){
  if(S[m])return
- const mac=m==='mac'
- hosts[m]=mac?'Remote Mac':'Windows'
+ const mac=m!=='windows', d=B.devices[m]
+ const name=(d.name||'Mac').replace(/[^a-zA-Z0-9 ._-]/g,'').trim()||'Mac'
+ hosts[m]=mac?name+' · '+d.address.split('.').slice(-2).join('.'):'Windows'
+ window.registerDeskHost(m,hosts[m])
  symbols[m]=mac?'laptop':'monitor'
  S[m]=newState()
- const b=document.createElement('button');b.id=m;b.title=hosts[m]+(mac?' (⌘3)':' (⌘2)');b.dataset.h=m
+ const b=document.createElement('button');b.id=m;b.title=hosts[m]+(m==='mac'?' (⌘3)':mac?'':' (⌘2)');b.dataset.h=m
  b.innerHTML='<span>'+icon(symbols[m])+'<b class="dot"></b></span>'+hosts[m]+'<small>Connecting</small>'
  b.onclick=()=>switchTo(m)
  document.querySelector('.hosts').append(b)
  refresh(m)
 }
 async function scanWorkers(){
- if(B.checking)return
+ if(B.checking){B.rescan=true;return}
  B.checking=true
- const response=await request('local','workers')
+ const response=await request('local','workers',{action:'list'})
  B.checking=false
+ if(B.rescan){B.rescan=false;return scanWorkers()}
  if(response.devices){
    B.devices=response.devices
    for(const [m,d] of Object.entries(B.devices))if(d.paired)enableWorker(m)
@@ -182,17 +186,19 @@ function queue(){
 function workers(){
  const s=B.snap,r=s?.routing
  const tiles=Object.keys(S).map(m=>{
-   const hw=s?.[m],connected=S[m].ready&&!S[m].err
-   return card('<div class="row">'+machine(m)+badge(connected?'done':'paused',connected?'Online':S[m].ready?'Unavailable':'Checking')+'</div><p>'+html(hw?.chip||'Awaiting device readings')+'</p><small>'+html(m==='local'?'Local execution':(B.devices[m]?.address||'')+' · SSH')+'</small>'+
-    '<div class="row">'+btn('workspace','Files','folder-open','plain',m)+btn('chats','Chats','messages-square','plain',m)+'</div>','deviceCard '+m)
+   const hw=s?.[m],connected=!!hw||(!s&&S[m].ready&&!S[m].err)
+   const readings=[hw?.power,hw?.sleepMinutes===0?'Idle sleep off':hw?.sleepMinutes?'Sleep after '+hw.sleepMinutes+' min':'',hw?.memory?Math.round(hw.memory/2**30)+' GB RAM':''].filter(Boolean)
+   const detail=hw?readings.join(' · '):S[m].err||(s?'Check power, Tailscale and Remote Login.':'Waiting for a fresh reading')
+   return card('<div class="row">'+machine(m)+badge(connected?'done':'paused',connected?'Online':s||S[m].ready?'Unavailable':'Checking')+'</div><p>'+html(hw?.chip||'Awaiting device readings')+'</p><small>'+html(m==='local'?'Local execution':(B.devices[m]?.address||'')+' · SSH')+'</small>'+
+    '<small>'+html(detail)+'</small><div class="row">'+btn('workerGoal','Goal','plus','plain',m)+btn('workspace','Files','folder-open','plain',m)+btn('chats','Chats','messages-square','plain',m)+'</div>','deviceCard '+m)
  }).join('')
- const pairing=card(cap('Connect your devices','network')+
- '<p>Install Tailscale on each computer and sign in with the same account. Open Help → Show setup guides → NETWORK.md to authorize the Desk key and verify the worker’s SSH fingerprint.</p>'+
- ['mac','windows'].map(m=>'<div class="choice"><b>'+(m==='mac'?'Remote Mac':'Windows PC')+'</b>'+(B.devices[m]?.paired?html(B.devices[m].reason||'Paired · OpenCode '+B.devices[m].version):btn('pair','Pair device','link','light',m))+'</div>').join(''))
- const choices=(r?.choices||[]).map(c=>'<div class="choice"><div>'+code(c.model)+'<small>'+html(c.reason)+'</small></div>'+badge(c.automatic?'done':'manual',c.automatic?'Auto eligible':'Manual')+'</div>').join('')
- return head('Workers','Choose where files and tools run independently of the inference host.',btn('refresh','Check workers','rotate-cw'))+
+ const pairing=card(cap('Headless Mac setup','network')+
+ '<p>Use the same Tailscale account on every Mac. Pair each worker once, then keep it powered with its lid open. Desk checks for returning workers automatically.</p>'+
+ (B.devices.windows?.paired?'':btn('pair','Pair Windows PC','monitor','light','windows')))
+ const choices=(r?.choices||[]).map(c=>'<div class="choice"><div>'+code(modelLabel(c.model))+'<small>'+html(c.reason)+'</small></div>'+badge(c.automatic?'done':'manual',c.automatic?'Auto eligible':'Manual')+'</div>').join('')
+ return head('Workers','Choose where files and tools run independently of the inference host.',btn('pair','Add Mac','plus','solid','mac')+btn('refresh','Check workers','rotate-cw'))+
  '<div class="workerGrid">'+tiles+'</div>'+card(cap('Automatic model selection','cpu',btn('single','New task','plus','light'))+
- '<div class="modelPick">'+html(r?.model||(!s?'Checking available memory…':'No automatic fit'))+'</div><p>'+html(r?.reason||'Waiting for a fresh hardware sample.')+'</p>'+
+ '<div class="modelPick">'+html(modelLabel(r?.model)||(!s?'Checking available memory…':'No automatic fit'))+'</div><p>'+html(r?.reason||'Waiting for a fresh hardware sample.')+'</p>'+
  '<small>Lead agents can assign eligible models to their own follow-up tasks. Desk checks memory again at dispatch. Fit estimates include model weights and runtime headroom. Available memory can change between requests.</small>'+
  (choices?'<details id="allFits"><summary>Compare local models</summary>'+choices+'</details>':''))+pairing
 }
@@ -252,9 +258,9 @@ function newJob(kind,init={}){
  const add=kind==='add',goal=kind==='goal',p=add?getP(init.project):null
  let m=init.machine||p?.machine||'local',dir=init.directory||p?.directory||''
  const opts=B.snap?.routing?.choices||[]
- const models=opts.filter(x=>x.tools).map(x=>[x.model,x.model+(!x.automatic?' · Manual':'')])
+ const models=opts.filter(x=>x.tools).map(x=>[x.model,modelLabel(x.model)+(!x.automatic?' · Manual':'')])
  const primary='auto'
- const leads=opts.filter(x=>x.automatic&&x.model!==primary).map(x=>[x.model,x.model])
+ const leads=opts.filter(x=>x.automatic&&x.model!==primary).map(x=>[x.model,modelLabel(x.model)])
  const pin=init.model||p?.model||(goal||init.role==='plan'?'delegate':'auto')
  if(!['auto','delegate'].includes(pin)&&!models.some(x=>x[0]===pin))models.unshift([pin,pin+' · check availability'])
  const slots=goal?'<div class="formGrid">'+select('First step','plan',[['plan','Plan and assign lanes'],['manual','Let me add agents']],'plan')+
@@ -394,6 +400,7 @@ W.addEventListener('click',e=>{
  case 'edit':window.deskEditor.open(p.machine,p.directory);break
  case 'file':window.deskEditor.open(t.machine,t.directory);break
  case 'session':post({op:'copy',job:'clip',value:t.session});feedback('Session ID copied');break
+ case 'workerGoal':browse((machine,directory)=>newJob('goal',{machine,directory}),n);break
  case 'workspace':browse(window.deskEditor.open,n);break
  case 'chats':window.navigateDesk('chats');switchTo(n);break
  case 'refresh':$('sync').click();break

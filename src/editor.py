@@ -217,8 +217,8 @@ def local(q):
 def run(q):
     machine=q['machine']
     if machine=='local':return local(q)
-    if machine not in ('windows','mac'):return dict(error='Unknown computer.')
     import workers
+    if not workers.valid(machine):return dict(error='Unknown computer.')
     code=Path(__file__).read_text().split('# Dispatch from controller')[0]
     # A JSON payload is serialized as a single Python string literal. No paths,
     # text or other project data are interpolated in shell commands.

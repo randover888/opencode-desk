@@ -4,6 +4,7 @@ const D={page:'overview',snapshot:null,query:'',source:'',chosen:'local',pending
 const tabs={board:'Project goals',editor:'File editor',queue:'Task queue',workers:'Workers',skills:'Skills & integrations',overview:'Observatory',chats:'Chats',projects:'Projects',live:'Live terminals',models:'Model library',research:'Research',activity:'Activity'}
 const names={'desk-local':'This Mac','desk-mac':'Remote Mac','desk-windows':'Windows'}
 const owner={'desk-local':'local','desk-mac':'mac','desk-windows':'windows'}
+window.registerDeskHost=(id,label)=>{names['desk-'+id]=label;owner['desk-'+id]=id}
 const system=()=>D.snapshot?.current||{}
 const count=n=>Number.isFinite(n)?n.toLocaleString():'—'
 const gb=(n,k=1)=>Number.isFinite(n)?(n/1e9).toFixed(k)+' GB':'—'
@@ -18,7 +19,7 @@ const listRows=m=>S[m].rows.filter(r=>!r.archived&&!r.temporary)
 const mid=m=>m.provider+'/'+m.id
 const liveList=m=>Object.values(running).filter(l=>!m||l.machine===m)
 const btn=(a,t,i,style='',extra='')=>'<button class="'+style+'" data-act="'+a+'" '+extra+'>'+(i?icon(i):'')+t+'</button>'
-const machine=(m)=>'<span class="machine '+m+'">'+icon(symbols[m])+hosts[m]+'</span>'
+const machine=(m)=>'<span class="machine '+m+'">'+icon(symbols[m])+html(hosts[m])+'</span>'
 const head=(title,sub,buttons='')=>'<div class="whead"><div><h1>'+title+'</h1><div class="intro">'+sub+'</div></div>'+buttons+'</div>'
 const cap=(name,i,more='')=>'<div class="cap">'+icon(i)+'<h2>'+name+'</h2><div class="grow"></div>'+more+'</div>'
 const card=(c,cls='')=>'<article class="card '+cls+'">'+c+'</article>'
@@ -272,7 +273,7 @@ function split(){
  const panes=Object.keys(S).map(m=>{
   const options=liveList(m),chosen=options.find(x=>x.job===D.pane[m])||options.find(x=>x.job===S[m].view)||options[0]
   if(chosen)D.pane[m]=chosen.job
-  return '<div class="pane '+m+'" id="pane-'+m+'"><div class="paneHead">'+machine(m)+(chosen?'<select aria-label="'+hosts[m]+' active chats" data-pane="'+m+'">'+options.map(l=>'<option value="'+l.job+'" '+(chosen===l?'selected':'')+'>'+html(l.title)+'</option>').join('')+'</select>'+btn('expandLive','','arrow-up-right','square','data-job="'+chosen.job+'" title="Open full terminal"'):'')+'</div>'+
+  return '<div class="pane '+m+'" id="pane-'+m+'"><div class="paneHead">'+machine(m)+(chosen?'<select aria-label="'+escAttr(hosts[m])+' active chats" data-pane="'+m+'">'+options.map(l=>'<option value="'+l.job+'" '+(chosen===l?'selected':'')+'>'+html(l.title)+'</option>').join('')+'</select>'+btn('expandLive','','arrow-up-right','square','data-job="'+chosen.job+'" title="Open full terminal"'):'')+'</div>'+
   (chosen?'':empty('No live terminal','Continue a chat or start one in a project.','square-terminal')+'<div class="centerBtn">'+btn('machine','Choose a chat','messages-square','light','data-m="'+m+'"')+'</div>')+'</div>'
  }).join('')
  W.innerHTML='<div class="panes '+(Object.keys(S).length===3?'trio':Object.keys(S).length===1?'solo':'')+'">'+panes+'</div>'

@@ -81,7 +81,7 @@ function sidebar(){
  list.scrollTop=pos
 }
 function header(row){
- $('device').innerHTML=icon(symbols[host])+hosts[host]
+ $('device').innerHTML=icon(symbols[host])+html(hosts[host])
  $('project').textContent=row?row.project:''
  $('project').title=row?row.directory:''
  $('new').disabled=!row||!row.exists||!!state().err

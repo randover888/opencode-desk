@@ -1,10 +1,10 @@
 # Set up OpenCode Desk
 
-Start with one Apple silicon Mac running macOS 14 or newer. Check **Apple menu → About This Mac** for an Apple M-series chip. You need internet access for downloads. Local models need several gigabytes of free space. You can add another Mac or Windows PC later.
+Start with one Apple silicon Mac running macOS 14 or newer. Check **Apple menu → About This Mac** for an Apple M-series chip. You need internet access for downloads. Local models need several gigabytes of free space. You can add more Macs or Windows PC later.
 
 ## Install the app
 
-1. Read the [v1.7.0 community release notes](https://github.com/randover888/opencode-desk/releases/tag/v1.7.0). Download [OpenCode-Desk-Mac.dmg](https://github.com/randover888/opencode-desk/releases/download/v1.7.0/OpenCode-Desk-Mac.dmg). The app has an ad hoc signature with no Apple Developer ID or notarization.
+1. Read the [v1.8.0 community release notes](https://github.com/randover888/opencode-desk/releases/tag/v1.8.0). Download [OpenCode-Desk-Mac.dmg](https://github.com/randover888/opencode-desk/releases/download/v1.8.0/OpenCode-Desk-Mac.dmg). The app has an ad hoc signature with no Apple Developer ID or notarization.
 2. Open the disk image in Downloads. Double-click **OpenCode Desk Community** and choose **Install and Open** to put a copy in your personal Applications folder. Alternatively, drag the app to the Applications shortcut, then launch the installed copy.
 3. Eject the OpenCode Desk disk in Finder. Next time, find **OpenCode Desk Community** with Spotlight.
 ## First open

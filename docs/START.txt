@@ -11,6 +11,9 @@ See Apple’s guidance at https://support.apple.com/102445.
 Do not override a malware or damage warning.
 Keep Gatekeeper on. Only open software you trust.
 
+Using spare MacBooks? Read Headless Mac setup.txt on this disk.
+Choose Use as worker on each spare Mac and Workers → Add Mac on the main Mac.
+
 Desk walks you through OpenCode, model selection and optional devices.
 Return anytime from the OpenCode Desk menu → Set up Desk.
 https://github.com/randover888/opencode-desk

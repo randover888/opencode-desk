@@ -6,6 +6,7 @@ Use the [Mac prerequisites](SOURCE.md). The Swift shell hosts a nonpersistent We
 /usr/bin/python3 -B -m unittest discover -s tests -v
 for f in src/*.js; do node --check "$f"; done
 ./build.sh
+/usr/bin/python3 tests/ui_fleet.py
 "OpenCode Desk.app/Contents/MacOS/Desk" --self-test
 ```
 

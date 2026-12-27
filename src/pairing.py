@@ -81,13 +81,14 @@ def discover():
     ip = address(state['Self'])
     if not ip:
         raise RuntimeError('Connect Tailscale with IPv4 on this Mac.')
+    paired={d['node'] for m in workers.machines() if (d:=workers.config(m))}
     peers = []
     for node in (state.get('Peer') or {}).values():
         for machine in workers.SYSTEMS:
             try:
                 host = address(node)
                 workers._eligible(state, host, node.get('ID'), machine)
-                peers.append(dict(machine=machine, name=node.get('HostName', host), ip=host))
+                peers.append(dict(machine=machine, name=node.get('HostName', host), ip=host, paired=node.get("ID") in paired))
             except (RuntimeError, ValueError):
                 continue
     try:
@@ -95,7 +96,7 @@ def discover():
     except (OSError, RuntimeError):
         fp = ''
     line = key()
-    return dict(ip=ip, peers=peers, fingerprint=fp, user=pwd.getpwuid(os.getuid()).pw_name,
+    return dict(ip=ip, peers=sorted(peers,key=lambda p:(p["paired"],p["name"])), fingerprint=fp, user=pwd.getpwuid(os.getuid()).pw_name,
                 mac=('from="'+ip+'",restrict,pty '+line) if line else '', windows=line)
 
 

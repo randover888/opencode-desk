@@ -85,3 +85,10 @@
 #accountFields b{color:var(--p);font-size:13px}
 #deskModal select{max-width:100%;text-overflow:ellipsis}
 #deskModal button:disabled{opacity:.48;cursor:default}
+
+.hosts:has(#mac){grid-template-columns:repeat(2,minmax(0,1fr));max-height:195px;overflow-y:auto;flex-shrink:0}
+.hosts:has(#mac) button{min-width:0;overflow-wrap:anywhere;white-space:normal;text-align:left}
+.panes:has(.pane:nth-child(4)){grid-auto-rows:minmax(320px,1fr);overflow:auto}
+.deviceCard .machine,.paneHead .machine,.studio .machine{white-space:normal;overflow-wrap:anywhere;flex:0 1 auto;min-width:0}
+.workerGrid .deviceCard .row:last-child{flex-wrap:wrap;gap:4px;justify-content:flex-start}
+.workerGrid .deviceCard small{display:block;overflow-wrap:anywhere;margin-bottom:6px}

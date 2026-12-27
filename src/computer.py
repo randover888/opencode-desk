@@ -51,6 +51,13 @@ def ticks():
     return stats[2],sum(stats)
 def hardware():
     r={'logical':os.cpu_count()}
+    if sys.platform=='darwin':
+        try:
+            power=output(['/usr/bin/pmset','-g','batt'])
+            r['power']='Plugged in' if 'AC Power' in power else 'On battery' if 'Battery Power' in power else 'Unknown'
+            idle=re.search(r'(?m)^\s*sleep\s+(\d+)',output(['/usr/bin/pmset','-g','live']))
+            if idle:r['sleepMinutes']=int(idle[1])
+        except (OSError,subprocess.SubprocessError):pass
     try:
         a=ticks();time.sleep(.35);b=ticks()
         if b[1]>a[1]:r['cpu']=max(0,min(100,round(100*(1-(b[0]-a[0])/(b[1]-a[1])),1)))

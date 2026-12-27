@@ -18,26 +18,28 @@ import provider_runtime
 import workers
 
 GIB = 1024**3
-HOSTS = {'desk-local':'local','desk-mac':'mac','desk-windows':'windows'}
+def hosts():
+    return {'desk-'+m:m for m in ['local',*workers.machines()]}
 WRITE = {'build', 'docs', 'test'}
 READ = {'plan', 'review', 'research'}
 
 
 def recommend(snapshot=None, machine='local'):
     """Use reported weight sizes and live memory. This is an estimate, never a reservation."""
+    host_map = hosts()
     data = station.overview() if snapshot is None else snapshot
     current = data.get('current') or {}
     registered = set(data.get('launchable') or [])
     choices = []
     for row in current.get('models', []):
         provider, name = row.get('provider'), row.get('id')
-        if provider not in HOSTS or not isinstance(name, str) or not re.fullmatch(r'[a-zA-Z0-9_.:-]+', name):
+        if provider not in host_map or not isinstance(name, str) or not re.fullmatch(r'[a-zA-Z0-9_.:-]+', name):
             continue
         mid = provider + '/' + name
         if mid not in registered or name.lower().endswith(('-cloud', ':cloud')):
             continue
-        device = data.get(HOSTS[provider]) or {}
-        local = HOSTS[provider]!='windows' or not device.get('vtotal')
+        device = data.get(host_map[provider]) or {}
+        local = host_map[provider]!='windows' or not device.get('vtotal')
         total, used = (('memory','used') if local else ('vtotal','vused'))
         available = None
         if isinstance(device.get(total), (int, float)) and isinstance(device.get(used), (int, float)):
@@ -380,7 +382,7 @@ def _completion(mid, request, transport=None):
     import inference
     request.pop('stream_options', None)
     request.update(stream=False,temperature=.1)
-    machine=HOSTS[provider]
+    machine=hosts()[provider]
     if machine=='local':
         reply=inference.complete(request,transport)
     else:
@@ -399,7 +401,7 @@ def _worker_command(machine):
     if machine == 'local':
         return [sys.executable, '-IBu', '-c', bootstrap]
     remote = workers.ssh(machine)
-    command = ('python' if machine=='windows' else workers.MAC_PATH+'python3')+' -IBu -c "'+bootstrap+'"'
+    command = ('python' if machine=='windows' else workers.MAC_PATH+'exec /usr/bin/caffeinate -i python3')+' -IBu -c "'+bootstrap+'"'
     return [*remote[:-1],'-T',remote[-1],command]
 
 
@@ -532,10 +534,12 @@ def _exchange(machine, job, emit, cancelled, state):
 
 
 # A scheduler owns one inference slot per computer.
-_slots={m:threading.Lock() for m in HOSTS.values()}
+_slots={m:threading.Lock() for m in hosts().values()}
 
 def device(mid):
-    return HOSTS[mid.split('/',1)[0]]
+    machine=hosts()[mid.split('/',1)[0]]
+    _slots.setdefault(machine,threading.Lock())
+    return machine
 
 def run(task, emit, cancelled):
     with contextlib.ExitStack() as reservations:
@@ -558,7 +562,7 @@ def _run(task, emit, cancelled, reservations):
     state = dict(ok=False,summary='',session='',model='',error='')
     try:
         machine, role = task['machine'], task['role']
-        if machine not in {'local','windows','mac'} or role not in READ | WRITE:
+        if not workers.valid(machine) or role not in READ | WRITE:
             raise RuntimeError('Unknown worker or agent role.')
         if cancelled():
             raise RuntimeError('Cancelled.')
@@ -588,14 +592,14 @@ def _run(task, emit, cancelled, reservations):
                 raise RuntimeError(selection['reason'] if asked in ('auto','delegate') else 'Selected model is offline or unavailable in Ollama.')
             if not chosen['tools']:
                 raise RuntimeError('Select a model with OpenCode tool support for agent work.')
-            # A lead preference is soft. Avoid serializing independent file writers
-            # if a second eligible, resident host is idle. Keep explicit pins intact.
-            if (asked=='delegate' and role in WRITE and task.get('parent') and task.get('files')
-                    and not task.get('gate') and _slots[device(mid)].locked()):
-                alternative=next((r for r in eligible.values() if r['loaded'] and
+            # Only move automatic inference. The project and explicit model pins stay put.
+            balance = asked=='auto' or (asked=='delegate' and role in WRITE and
+                                       task.get('parent') and task.get('files') and not task.get('gate'))
+            if balance and _slots[device(mid)].locked():
+                alternative=next((r for r in eligible.values() if (asked=='auto' or r['loaded']) and
                                   device(r['model'])!=device(mid) and not _slots[device(r['model'])].locked()),None)
                 if alternative:
-                    emit('decision','Busy inference host for '+mid+'. Using idle resident '+alternative['model']+'.')
+                    emit('decision','Busy inference host for '+mid+'. Using idle model '+alternative['model']+'.')
                     chosen,mid,mode=alternative,alternative['model'],'Capacity reassignment'
             if reserve(mid):
                 selection=recommend(machine=machine)

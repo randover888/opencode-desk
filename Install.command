@@ -10,7 +10,7 @@ esac
 [[ "$(uname -s)" = Darwin ]] || { print 'Desk requires macOS. See docs/NETWORK.md for Windows workers.'; exit 1; }
 (( EUID != 0 )) || { print 'Run this as your regular user without sudo.'; exit 1; }
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/.opencode/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-print 'OpenCode Desk 1.7.0  •  Mac setup'
+print 'OpenCode Desk 1.8.0  •  Mac setup'
 print "System   $(sw_vers -productVersion) ($(uname -m))"
 if ! xcode-select -p >/dev/null 2>&1 || ! xcrun --find swiftc >/dev/null 2>&1; then
   print 'Apple Command Line Tools are required. Run xcode-select --install, finish the Apple installer, then run this command again.'
