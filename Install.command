@@ -10,7 +10,7 @@ esac
 [[ "$(uname -s)" = Darwin ]] || { print 'Desk requires macOS. See docs/NETWORK.md for Windows workers.'; exit 1; }
 (( EUID != 0 )) || { print 'Run this as your regular user without sudo.'; exit 1; }
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/.opencode/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-print 'OpenCode Desk 1.5.0  •  Mac setup'
+print 'OpenCode Desk 1.6.0  •  Mac setup'
 print "System   $(sw_vers -productVersion) ($(uname -m))"
 if ! xcode-select -p >/dev/null 2>&1 || ! xcrun --find swiftc >/dev/null 2>&1; then
   print 'Apple Command Line Tools are required. Run xcode-select --install, finish the Apple installer, then run this command again.'
@@ -35,7 +35,7 @@ print "Client   $version"
 if curl --noproxy '*' -fs --max-time 2 http://127.0.0.1:11434/api/tags >/dev/null; then
   print 'Ollama   Responding. Check Models in Desk for tool support.'
 else
-  print 'Ollama   Optional. For automated goals see docs/MODELS.md.'
+  print 'Ollama   Optional. Use local models or a connected OpenCode account.'
 fi
 if [[ -x /Applications/Tailscale.app/Contents/MacOS/Tailscale ]]; then
   print 'Network  Tailscale installed. See docs/NETWORK.md to pair devices.'
@@ -68,5 +68,5 @@ fi
 print "Installed $target"
 if [[ -n "$backup" ]]; then print "Previous version saved at $backup"; fi
 print 'First chat: Projects → Browse This Mac → select a trusted folder → New chat. Type /connect, then /models.'
-print 'Local agents: start Ollama, pull a model with tools, then open Models → Goal.'
+print 'Agents: in New goal or New task, pick Ollama or Subscription or API under Model source. See Help → Show setup guides.'
 if [[ "$mode" = install ]]; then open "$target"; fi

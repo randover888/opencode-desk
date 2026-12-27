@@ -2,11 +2,17 @@
 
 **An all-in-one AI workstation for macOS.** Pick up a chat, edit the project, send work to agents and review their changes in one window. Start with one Mac or add your own Mac and Windows workers over Tailscale.
 
-[Download the setup ZIP](https://github.com/randover888/opencode-desk/releases/latest/download/OpenCode-Desk-Setup.zip) · [Installation](docs/INSTALL.md) · [Choose a model](docs/MODELS.md) · [Connect devices](docs/NETWORK.md) · [User guide](docs/GUIDE.md)
+[Download the setup ZIP](https://github.com/randover888/opencode-desk/releases/latest/download/OpenCode-Desk-Setup.zip) · [Installation](docs/INSTALL.md) · [Agent routing](docs/MODELS.md#automated-agents) · [Connect devices](docs/NETWORK.md) · [User guide](docs/GUIDE.md)
 
 ![OpenCode Desk showing the Mac dashboard and four example chats](docs/overview.png)
 
 *Desk 1.5.0 with example projects. Independent community companion for [OpenCode](https://opencode.ai/).*
+
+## New in 1.6.0
+
+Use your connected OpenCode account for an entire project, or pay for just the work you choose. For example, let Ollama plan and build locally, then use a subscription model for independent review. Manually added agents can each use a different model.
+
+In **Goals → New goal**, select **Model source → Subscription or API · OpenCode**, choose a model and set **Use provider for**. Check the workspace and approval before starting. [See a worked example](docs/MODELS.md#automated-agents).
 
 ## Get started
 
@@ -29,11 +35,11 @@ cd opencode-desk
 | --- | --- | --- |
 | Chat using my subscription or API account | [Models → Choose provider model](docs/MODELS.md#subscriptions-and-api-access) | An account supported by OpenCode, such as ChatGPT Plus or Pro, or GitHub Copilot |
 | Chat with an open-weight model on my Mac | [Models → Chat](docs/MODELS.md#ollama) | Ollama and a downloaded model |
-| Plan, build, test and review a change | [Goals → New goal](docs/GUIDE.md) | A tool-capable Ollama model on this Mac or a paired device |
+| Plan, build, test and review a change | [Goals → New goal](docs/GUIDE.md) | A tool-capable Ollama model, a supported OpenCode account or both |
 | Use a second Mac or a Windows GPU | [Workers → Pair device](docs/NETWORK.md) | Same-account Tailscale devices, OpenSSH, Python and OpenCode 2 |
 | Browse files, compare edits or explore research libraries | [Editor or Research](docs/GUIDE.md) | A trusted project, or local Obsidian and Zotero data |
 
-**Interactive chats** use your OpenCode provider permissions and billing. **Automated goals** use Ollama only. Desk never switches a queued task to a paid provider. Models, subscriptions and API credit are separate. Check the active provider before sending project content.
+**Ollama is the default for automation.** External work requires explicit approval for the chosen model, roles and workspace. OpenCode uses the active account on the computer running the agent. A subscription may have limits, and an API key can incur separate charges. Lane counts do not cap spending. Desk never falls back to a paid model on its own.
 
 ## Release scope
 

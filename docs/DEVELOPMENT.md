@@ -9,7 +9,7 @@ for f in src/*.js; do node --check "$f"; done
 "OpenCode Desk.app/Contents/MacOS/Desk" --self-test
 ```
 
-Node is only needed for JavaScript syntax checks and updating frontend dependencies. The full native runtime suite needs OpenCode Desktop 2. Tests use temporary projects, mock peers and simulated model responses. Tests that need an unavailable client skip. The GitHub workflow checks source and builds the Mac bundle. It does not install provider credentials or connect physical workers.
+Node is only needed for JavaScript syntax checks and updating frontend dependencies. The full native runtime suite needs OpenCode Desktop 2. Tests use temporary projects, mock peers and simulated model responses. Tests that need an unavailable client skip. The provider suite runs a complete planner, builder and reviewer sequence with the actual OpenCode executable and a loopback fixture when Desktop is present. No real account is billed. The GitHub workflow checks source and builds the Mac bundle. It does not install provider credentials or connect physical workers.
 
 For release verification, install the ZIP in a clean user account, run the hidden UI test and confirm a new project opens. Verify a local model, each intended worker type, account login and billing limits in a controlled environment before relying on them.
 

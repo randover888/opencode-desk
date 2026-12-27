@@ -13,6 +13,8 @@ import threading
 import time
 import unicodedata
 
+import routing
+
 ROOT = Path.home()/'Library/Application Support/OpenCode Desk Community'
 LIMIT = 3
 DEFAULT_LEAD = 'auto'
@@ -78,6 +80,9 @@ def transaction():
             if db.execute('PRAGMA user_version').fetchone()[0] < 5:
                 db.execute("ALTER TABLE projects ADD COLUMN suite TEXT NOT NULL DEFAULT '{}'")
                 db.execute('PRAGMA user_version=5')
+            if db.execute('PRAGMA user_version').fetchone()[0] < 6:
+                db.execute("ALTER TABLE tasks ADD COLUMN policy TEXT NOT NULL DEFAULT ''")
+                db.execute('PRAGMA user_version=6')
             yield db
 
 def event(db, project, task, kind, detail):
@@ -113,7 +118,7 @@ def settings(q, default):
     m,path = location(q.get('machine',default.get('machine')), q.get('directory',default.get('directory')))
     model = text(q.get('model',default.get('model','auto')), 'model', 240)
     skill = text(q.get('skill',default.get('skill','')), 'skill', 160, True)
-    if not re.fullmatch(r'auto|delegate|[a-zA-Z0-9._:-]+/[a-zA-Z0-9._:/-]+',model):
+    if not routing.local_id(model):
         raise ValueError('Choose a configured local model.')
     return m,path,model,skill
 
@@ -150,7 +155,7 @@ def outputs(items):
             files.append(name)
     return files
 
-def insert(db,p,params,title,prompt,role,depends,parent=None,preferred='',files=None,gate=0):
+def insert(db,p,params,title,prompt,role,depends,parent=None,preferred='',files=None,gate=0,policy=''):
     if not isinstance(role,str) or role not in ROLES:
         raise ValueError('Choose a supported agent role.')
     if not isinstance(depends,list) or len(depends)>100:
@@ -159,11 +164,19 @@ def insert(db,p,params,title,prompt,role,depends,parent=None,preferred='',files=
         if row(db,'tasks',d)['project'] != p:
             raise ValueError('Dependencies must belong to this project.')
     m,path,model,skill = params
+    if parent is not None:
+        policy = row(db,'tasks',parent)['policy']
+    model, hosted = routing.selection(policy,m,path,role,model)
+    if hosted:
+        preferred = ''
     key = db.execute("""INSERT INTO tasks(project,title,prompt,machine,directory,role,model,skill,
         depends,parent,created,updated,preferred) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (p,text(title,'task title',200),text(prompt,'prompt',16000),m,path,role,model,
          skill,json.dumps(list(dict.fromkeys(depends))),parent,now(),now(),preferred if preferred!='auto' else '')).lastrowid
-    db.execute('UPDATE tasks SET files=?,gate=? WHERE id=?',(json.dumps(outputs(files or [])),gate,key))
+    db.execute('UPDATE tasks SET files=?,gate=?,policy=? WHERE id=?',(json.dumps(outputs(files or [])),gate,policy,key))
+    if policy and parent is None:
+        choice=json.loads(policy)
+        event(db,p,key,'decision','Approved OpenCode provider '+choice['model']+' on '+m+' · scope '+choice['scope'])
     event(db,p,key,'queued',f'{role.capitalize()} on {m} · {title}')
     return key
 
@@ -175,6 +188,7 @@ def mutate(db,q):
         event(db,None,None,'queue','Dispatch paused' if a=='pauseAll' else 'Dispatch resumed')
     elif a == 'create':
         params = settings(q,{'model':'delegate'} if q.get('autoplan',True) else {})
+        policy = routing.authorize(q,params)
         lead = lead_for(params,q)
         direct = q.get('autoplan') is False and q.get('role')
         title = text(q.get('title'),'project title',200 if direct else 160)
@@ -197,9 +211,9 @@ def mutate(db,q):
             db.execute('UPDATE projects SET review=1,required=?,suite=? WHERE id=?',(json.dumps(required),json.dumps(suite),p))
         event(db,p,None,'project','Created '+title)
         if flag(q.get('autoplan',True)):
-            key = insert(db,p,params,'Plan build lanes',goal,'plan',[],preferred=lead)
+            key = insert(db,p,params,'Plan build lanes',goal,'plan',[],preferred=lead,policy=policy)
         elif q.get('role'):
-            key = insert(db,p,params,title,goal,q['role'],[],preferred=lead)
+            key = insert(db,p,params,title,goal,q['role'],[],preferred=lead,policy=policy)
     elif a in ('detail','pause','resume','add','decision'):
         project = row(db,'projects',q.get('project'))
         p = project['id']
@@ -209,7 +223,8 @@ def mutate(db,q):
         elif a == 'add':
             params = settings(q,project)
             key = insert(db,p,params,q.get('title'),q.get('prompt'),
-                         q.get('role','build'),q.get('depends',[]),preferred=lead_for(params,q,project['lead']))
+                         q.get('role','build'),q.get('depends',[]),preferred=lead_for(params,q,project['lead']),
+                         policy=routing.authorize(q,params))
         elif a == 'decision':
             key = q.get('task')
             if key is not None and row(db,'tasks',key)['project']!=p:
@@ -219,6 +234,8 @@ def mutate(db,q):
         t = row(db,'tasks',q.get('task'))
         p,key = t['project'], t['id']
         if a == 'retry':
+            if t['policy'] and q.get('confirmPolicy')!=t['policy']:
+                raise ValueError('Confirm the approved provider scope before retrying.')
             if t['status'] not in ('cancelled','interrupted','failed'):
                 raise ValueError('Retry a cancelled, interrupted or failed task.')
             db.execute("""UPDATE tasks SET status='queued',summary='',error='',session='',selected='',
@@ -249,6 +266,7 @@ def state(db,p=None,key=None):
         blocked = [k for k in t['depends'] if tasks[k]['status'] in BAD]
         if blocked and t['status']=='queued':
             t.update(status='blocked',error='Waiting for task '+', '.join(map(str,blocked))+' to succeed.')
+        t['hosted'] = bool(t['policy'] and routing.external(t))
         tasks[t['id']] = t
         byproject.setdefault(t['project'],set()).add(t['status'])
     for r in projects:
@@ -353,7 +371,7 @@ def prompt(t):
         if decisions:
             parts.append('Recent decisions: '+'\n'.join(r[0][:500] for r in reversed(decisions)))
     schema = FORMAT
-    if t['model']=='delegate' and budget:
+    if t['model']=='delegate' and budget and not t.get('policy'):
         schema = FORMAT.replace('"depends":[]','"model":"provider/id","reason":"why this model fits","depends":[]')
         parts.append('For every proposed lane choose the best available model. Use its exact ID as model '
                      'and explain briefly in reason. Prefer a loaded model for simple work. '
@@ -525,7 +543,10 @@ def spawn(db,t,summary,offered):
             preferred = model
         child = insert(db,p,params,title,body,role,[key]+[added[n-1] for n in depends],key,preferred,files,gate)
         added.append(child)
-        if t['model']=='delegate':
+        if t.get('policy'):
+            assigned,hosted=routing.selection(t['policy'],t['machine'],t['directory'],role,t['model'])
+            event(db,p,child,'decision',f'Agent #{key} → #{child} · '+('OpenCode provider ' if hosted else 'Ollama ')+assigned)
+        elif t['model']=='delegate':
             if preferred:
                 message = preferred+' · '+(reason or 'Eligible at planning time. No assignment reason supplied.')
             else:
@@ -664,7 +685,7 @@ def work(t,stopping,runner):
     try:
         request=dict(t,prompt=prompt(t))
         result = {} if cancelled() else runner(request,emit,cancelled)
-        if t['role']=='plan' and t.get('suite') and result.get('ok') and not cancelled():
+        if t['role']=='plan' and not routing.external(t) and t.get('suite') and result.get('ok') and not cancelled():
             # Dry-run the exact transactional validator. Never retry a writing task here.
             with transaction() as db:
                 db.execute('SAVEPOINT dryplan')

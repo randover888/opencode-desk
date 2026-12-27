@@ -1,4 +1,4 @@
-"""One OpenCode lane with an Ollama adapter on a verified device."""
+"""One restricted OpenCode lane using Ollama or an explicitly selected account."""
 import base64
 import contextlib
 import http.client
@@ -13,6 +13,8 @@ import threading
 import time
 
 import station
+import routing
+import provider_runtime
 import workers
 
 GIB = 1024**3
@@ -172,6 +174,7 @@ def _host():
         return send(error='OpenCode CLI 2 is required on this worker.')
     nonce = secrets.token_hex(24)
     provider, model = job['model'].split('/', 1)
+    hosted = job.get('hosted') is True
     writing = job['write']
     allowed = {'read', 'grep', 'glob'} | ({'edit', 'write'} if writing else set())
     responses = queue.Queue()
@@ -273,29 +276,41 @@ def _host():
                 self.send_error(400)
 
     # Serialize calls per lane. The adapter is reachable only on this host for this job.
-    with http.server.HTTPServer(('127.0.0.1', 0), Adapter) as service, tempfile.TemporaryDirectory() as temp:
-        base = 'http://127.0.0.1:%d/%s/v1' % (service.server_port, nonce)
-        rules = [dict(action='*',resource='*',effect='deny')]
-        rules += [dict(action=a,resource='*',effect='allow') for a in sorted(allowed - {'write'})]
-        for pat in ['.env*', '*/.env*', '*.pem', '*.key', '.git/*', '.ssh/*', '../*']:
-            rules.extend(dict(action=a,resource=pat,effect='deny') for a in ('read','edit'))
-        for pat in ('opencode.json','opencode.jsonc','*/opencode.json','*/opencode.jsonc','.opencode/*','*/.opencode/*'):
-            rules.append(dict(action='edit',resource=pat,effect='deny'))
-        entry = dict(package='@opencode/ai/providers/openai-compatible',
-                     settings=dict(baseURL=base, apiKey='local', timeout=930000),
-                     models={model:dict(name=model, limit=dict(context=16384,output=4096), capabilities=dict(tools=True))})
+    import contextlib
+    with contextlib.ExitStack() as stack:
+        temp = stack.enter_context(tempfile.TemporaryDirectory())
+        if not hosted:
+            service = stack.enter_context(http.server.HTTPServer(('127.0.0.1', 0), Adapter))
+            base = 'http://127.0.0.1:%d/%s/v1' % (service.server_port, nonce)
+            rules = [dict(action='*',resource='*',effect='deny')]
+            rules += [dict(action=a,resource='*',effect='allow') for a in sorted(allowed - {'write'})]
+            for pat in ['.env*', '*/.env*', '*.pem', '*.key', '.git/*', '.ssh/*', '../*']:
+                rules.extend(dict(action=a,resource=pat,effect='deny') for a in ('read','edit'))
+            for pat in ('opencode.json','opencode.jsonc','*/opencode.json','*/opencode.jsonc','.opencode/*','*/.opencode/*'):
+                rules.append(dict(action='edit',resource=pat,effect='deny'))
+            entry = dict(package='@opencode/ai/providers/openai-compatible',
+                         settings=dict(baseURL=base, apiKey='local', timeout=930000),
+                         models={model:dict(name=model, limit=dict(context=16384,output=4096), capabilities=dict(tools=True))})
+        if hosted:
+            rules = provider_rules(writing,files)
         workspace = ' Your working directory is '+str(root)+'. Use relative paths, e.g. "example.txt" with no leading slash. Files outside this folder are inaccessible.'
         agent = dict(mode='primary',model=job['model'],steps=24,permissions=rules,system=(job['system']+workspace).replace('{file:', '{file :').replace('{env:', '{env :'))
-        config = dict(model=job['model'],small_model=job['model'],providers={provider:entry},enabled_providers=[provider],
+        config = dict(model=job['model'],small_model=job['model'],enabled_providers=[provider],
                       share='disabled',websearch=False,permissions=rules,lsp=False,formatter=False,
                       agents={'desk-lane':agent})
-        env = {k:v for k,v in os.environ.items() if not k.upper().startswith('OPENCODE_')}
-        env.update(XDG_CONFIG_HOME=temp, OPENCODE_CONFIG_CONTENT=json.dumps(config),
-                   OPENCODE_DISABLE_PROJECT_CONFIG='1', OPENCODE_CONFIG_PROJECT_DISABLE='1',
-                   OPENCODE_DISABLE_MODELS_FETCH='1', OPENCODE_DISABLE_AUTOUPDATE='1',
-                   OPENCODE_DISABLE_CLAUDE_CODE='1', OPENCODE_DISABLE_FREE_MODELS='1', DO_NOT_TRACK='1',
-                   NO_PROXY='127.0.0.1,localhost',no_proxy='127.0.0.1,localhost')
-        threading.Thread(target=service.serve_forever,daemon=True).start()
+        # Only the Ollama adapter needs provider settings. Native connections
+        # use the worker's OpenCode account without Desk receiving credentials.
+        if not hosted:
+            config['providers']={provider:entry}
+        env = agent_env(temp,config)
+        if hosted:
+            try:
+                if job['model'] not in available_models(cli,temp,env):
+                    return send(error='Selected provider model unavailable. Check /connect and /models on the workspace computer.')
+            except RuntimeError as exc:
+                return send(error=str(exc))
+        else:
+            threading.Thread(target=service.serve_forever,daemon=True).start()
         threading.Thread(target=receive,daemon=True).start()
         cmd = [cli,'run','--standalone','--agent','desk-lane','--format','json','--model',job['model'],'--title',job['title']]
         proc = subprocess.Popen(cmd,cwd=root,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
@@ -307,6 +322,9 @@ def _host():
                         continue
                     part = event.get('part') or {}
                     safe = dict(type=event.get('type'),sessionID=event.get('sessionID'))
+                    if hosted and part.get('type')=='tool' and (part.get('state') or {}).get('status')=='error':
+                        send(error='Provider tool failed or was denied. Check scope and permissions before retrying.')
+                        return
                     if part.get('type')=='text':
                         safe['part'] = dict(type='text',text=part.get('text','')[:48000])
                     elif part.get('type')=='tool':
@@ -410,7 +428,7 @@ def _exchange(machine, job, emit, cancelled, state):
         proc.stdin.write((json.dumps(data)+'\n').encode())
         proc.stdin.flush()
     try:
-        source = (inspect.getsource(_host)+'\n_host()').encode()
+        source = (inspect.getsource(provider_runtime)+'\n'+inspect.getsource(_host)+'\n_host()').encode()
         proc.stdin.write(base64.b64encode(source)+b'\n')
         write(job)
         threading.Thread(target=drain,daemon=True).start()
@@ -458,6 +476,8 @@ def _exchange(machine, job, emit, cancelled, state):
             if 'error' in item:
                 raise RuntimeError(item['error'])
             if 'request' in item:
+                if job.get('hosted'):
+                    raise RuntimeError('Unexpected adapter request for a connected provider.')
                 calls += 1
                 if calls > 24:
                     raise RuntimeError('Agent reached the 24-step limit. Review progress before continuing.')
@@ -473,7 +493,8 @@ def _exchange(machine, job, emit, cancelled, state):
                     emit('session',state['session'])
                 part = event.get('part') or {}
                 if event.get('type') == 'error':
-                    raise RuntimeError('OpenCode reported an agent error. Check model support and permissions.')
+                    raise RuntimeError('OpenCode provider failed. Check sign-in, plan limits and tool support on the workspace computer.'
+                                       if job.get('hosted') else 'OpenCode reported an agent error. Check model support and permissions.')
                 if part.get('type') == 'text' and part.get('text'):
                     text = re.sub(r'<think>.*?(?:</think>|$)','',part['text'],flags=re.I|re.S)
                     state['summary'] = text.strip()[:24000]
@@ -488,7 +509,9 @@ def _exchange(machine, job, emit, cancelled, state):
                             raise RuntimeError('Stopped after six consecutive failed reads. Check file paths and task scope.')
                     emit('tool',str(part.get('tool','tool'))[:40]+' · '+str((part.get('state') or {}).get('status',''))[:20])
             if 'exit' in item:
-                if item['exit'] or not confirmed or not state['summary']:
+                if job.get('hosted') and (item['exit'] or not state['session'] or not state['summary']):
+                    raise RuntimeError('No confirmed provider result. Check the account, tool access and plan limits before retrying.')
+                if item['exit'] or (not job.get('hosted') and not confirmed) or not state['summary']:
                     raise RuntimeError('OpenCode ended without a verified final response. Check the worker and its OpenCode version.')
                 state['ok'] = True
                 return
@@ -539,53 +562,58 @@ def _run(task, emit, cancelled, reservations):
             raise RuntimeError('Unknown worker or agent role.')
         if cancelled():
             raise RuntimeError('Cancelled.')
-        selection = recommend(machine=machine)
         asked = task.get('model') or 'auto'
-        eligible = {r['model']: r for r in selection['choices'] if r['automatic'] and r['tools']}
-        if asked == 'delegate':
-            preferred = task.get('preferred') or ''
-            if preferred in eligible:
-                mid, mode = preferred, 'Delegated choice verified'
-            else:
-                mid, mode = selection['model'], 'Automatic assignment'
-                if preferred:
-                    emit('decision', 'Delegated model '+str(preferred)[:220]+' is no longer eligible. '
-                         +('Falling back to '+mid+'.' if mid else 'No safe automatic fallback is available.'))
-        elif asked == 'auto':
-            mid, mode = selection['model'], 'Automatic'
+        hosted = routing.external(task)
+        if hosted:
+            mid,mode = asked,'Approved OpenCode account'
+            chosen = {'reason': 'Workspace account on '+machine+' · no model fallback'}
         else:
-            mid, mode = asked, 'Manual'
-        chosen = next((r for r in selection['choices'] if r['model']==mid),None)
-        if not chosen:
-            raise RuntimeError(selection['reason'] if asked in ('auto','delegate') else 'Selected model is offline or unavailable in Ollama.')
-        if not chosen['tools']:
-            raise RuntimeError('Select a model with OpenCode tool support for agent work.')
-        # A lead preference is soft. Avoid serializing independent file writers
-        # if a second eligible, resident host is idle. Keep explicit pins intact.
-        if (asked=='delegate' and role in WRITE and task.get('parent') and task.get('files')
-                and not task.get('gate') and _slots[device(mid)].locked()):
-            alternative=next((r for r in eligible.values() if r['loaded'] and
-                              device(r['model'])!=device(mid) and not _slots[device(r['model'])].locked()),None)
-            if alternative:
-                emit('decision','Busy inference host for '+mid+'. Using idle resident '+alternative['model']+'.')
-                chosen,mid,mode=alternative,alternative['model'],'Capacity reassignment'
-        if reserve(mid):
-            selection=recommend(machine=machine)
-            eligible={r['model']:r for r in selection['choices'] if r['automatic'] and r['tools']}
-            if asked in ('auto','delegate') and mid not in eligible:
-                if not eligible:
-                    raise RuntimeError('No eligible models after waiting for capacity.')
-                mid=next(iter(eligible))
-                reservations.close()
-                reserve(mid)
+            selection = recommend(machine=machine)
+            eligible = {r['model']: r for r in selection['choices'] if r['automatic'] and r['tools']}
+            if asked == 'delegate':
+                preferred = task.get('preferred') or ''
+                if preferred in eligible:
+                    mid, mode = preferred, 'Delegated choice verified'
+                else:
+                    mid, mode = selection['model'], 'Automatic assignment'
+                    if preferred:
+                        emit('decision', 'Delegated model '+str(preferred)[:220]+' is no longer eligible. '
+                             +('Falling back to '+mid+'.' if mid else 'No safe automatic fallback is available.'))
+            elif asked == 'auto':
+                mid, mode = selection['model'], 'Automatic'
+            else:
+                mid, mode = asked, 'Manual'
+            chosen = next((r for r in selection['choices'] if r['model']==mid),None)
+            if not chosen:
+                raise RuntimeError(selection['reason'] if asked in ('auto','delegate') else 'Selected model is offline or unavailable in Ollama.')
+            if not chosen['tools']:
+                raise RuntimeError('Select a model with OpenCode tool support for agent work.')
+            # A lead preference is soft. Avoid serializing independent file writers
+            # if a second eligible, resident host is idle. Keep explicit pins intact.
+            if (asked=='delegate' and role in WRITE and task.get('parent') and task.get('files')
+                    and not task.get('gate') and _slots[device(mid)].locked()):
+                alternative=next((r for r in eligible.values() if r['loaded'] and
+                                  device(r['model'])!=device(mid) and not _slots[device(r['model'])].locked()),None)
+                if alternative:
+                    emit('decision','Busy inference host for '+mid+'. Using idle resident '+alternative['model']+'.')
+                    chosen,mid,mode=alternative,alternative['model'],'Capacity reassignment'
+            if reserve(mid):
                 selection=recommend(machine=machine)
                 eligible={r['model']:r for r in selection['choices'] if r['automatic'] and r['tools']}
-                if mid not in eligible:
-                    raise RuntimeError('Model capacity changed again. Retry when stable.')
-                emit('decision','Capacity changed while waiting. Reassigned to '+mid)
-            chosen=next((r for r in selection['choices'] if r['model']==mid and r['tools']),None)
-            if not chosen:
-                raise RuntimeError('Model unavailable after waiting for capacity.')
+                if asked in ('auto','delegate') and mid not in eligible:
+                    if not eligible:
+                        raise RuntimeError('No eligible models after waiting for capacity.')
+                    mid=next(iter(eligible))
+                    reservations.close()
+                    reserve(mid)
+                    selection=recommend(machine=machine)
+                    eligible={r['model']:r for r in selection['choices'] if r['automatic'] and r['tools']}
+                    if mid not in eligible:
+                        raise RuntimeError('Model capacity changed again. Retry when stable.')
+                    emit('decision','Capacity changed while waiting. Reassigned to '+mid)
+                chosen=next((r for r in selection['choices'] if r['model']==mid and r['tools']),None)
+                if not chosen:
+                    raise RuntimeError('Model unavailable after waiting for capacity.')
         state['model'] = mid
         emit('model',mid)
         emit('decision',mode+' · '+mid+' · '+chosen['reason'])
@@ -616,7 +644,7 @@ def _run(task, emit, cancelled, reservations):
             prompt = prompt.replace(marker,menu)
         suite=task.get('suite') or {}
         execute=suite if task.get('gate',0)>0 and suite.get('mode') in ('functions','fleet') else None
-        job = dict(model=mid,files=task.get('files',[]),verify=task.get('gate',0)>0,execute=execute,
+        job = dict(model=mid,hosted=hosted,files=task.get('files',[]),verify=task.get('gate',0)>0,execute=execute,
                    fleet=suite.get('mode')=='fleet',write=role in WRITE,system=system,directory=task['directory'],prompt=prompt,
                    title='Desk · '+role+' · '+str(task['id'])[:40])
         if cancelled():
@@ -655,8 +683,8 @@ def _run(task, emit, cancelled, reservations):
             if cancelled():
                 raise RuntimeError('Cancelled.')
             _exchange(machine,job,emit,cancelled,state)
-    except RuntimeError as ex:
+    except (RuntimeError,ValueError) as ex:
         state['error'] = str(ex)[:400]
     except Exception as ex:
-        state['error'] = 'Unable to run local agent (%s).' % type(ex).__name__
+        state['error'] = 'Unable to run agent (%s).' % type(ex).__name__
     return state

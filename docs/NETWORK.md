@@ -149,6 +149,10 @@ Windows administrators use a different default key file. Use the standard accoun
 5. Refresh Workers. Open **Projects**, select that machine and browse to **Desk Demo**. Try **Edit** with a harmless file and verify it appears on the worker. For a live chat choose **New chat**, check the device label, then use `/connect` and `/models` on the worker.
 6. For cross-machine inference, open **Models**, click **Goal** next to the worker’s downloaded model, and use **Change** to choose the controller’s demo folder. Verify the selected host and model in Goals. The model host receives prompts and relevant context. Files remain on the execution host. No folders are replicated.
 
+## Use a subscription on a worker
+
+Sign in with `/connect` as the worker account on the machine holding the project. Open **New goal → Change**, select that device and folder, then choose **Subscription or API · OpenCode**. Check that Desk displays the correct computer and refresh its available models. The worker uses its own account. The controller’s subscription credentials do not travel with the job. For a mixed workflow, Ollama can run on any paired computer. [Review the scope and data-sharing options](MODELS.md#automated-agents).
+
 ## Diagnostics
 
 - **Worker unavailable** — confirm both devices are awake, approved and signed in as the same owner. Check the correct OS slot and IPv4. On the controller, `nc -vz -w 5 100.64.0.11 22` tests the selected worker’s SSH port. Use your own worker IP.

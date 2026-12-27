@@ -2,16 +2,16 @@
 
 ## Try one task
 
-1. Start [Ollama](MODELS.md#ollama) with a tool-capable model. Check **Workers** for a fit. Use an empty folder or a disposable Git branch.
+1. Start [Ollama](MODELS.md#ollama) with a tool-capable model or [connect a provider](MODELS.md#automated-agents). Use an empty folder or a disposable Git branch.
 2. Open **Queue → New task → Change**. Select a folder and click **Choose folder**. Select **Builder**, choose a model and enter a short name and the following instruction.
 
    > Create hello.txt containing only the line Hello Desk. Read it back and report what you verified.
 
-3. Click **Queue task**. Watch the task’s model choice, tool activity and result. Open **Editor → Open folder** to check the saved file yourself. If the task fails, expand its error and inspect the workspace before retrying.
+3. Choose **Model source**, confirm any provider use and click **Queue task**. Watch the task’s model choice, tool activity and result. Open **Editor → Open folder** to check the saved file yourself. If the task fails, expand its error and inspect the workspace before retrying.
 
 ## Plan a project and check its outputs
 
-Choose **Goals → New goal**, name the project, click **Change** to select a trusted folder, and leave planning and independent review enabled. Try the following goal.
+Choose **Goals → New goal**, name the project, click **Change** to select a trusted folder, and leave planning and independent review enabled. Under **Model source**, choose Ollama or [route some or all roles to a connected account](MODELS.md#automated-agents). Try the following goal.
 
 > Write calc.py with a pure Python function add(a, b) that returns the sum of two integers. Assign a builder and a separate reviewer. The reviewer should read the saved file and verify the result.
 
@@ -32,7 +32,7 @@ Keep the default limit of six automatic assignments. A budget of at least five r
 
 A lane is one agent assignment. Planners and reviewers can inspect files. Builders, test engineers and writers can change them. **Add agent** lets you specify another assignment, folder, model, skill and prerequisites. Follow the decisions log to see which model was used. A separate review can use the same model in a fresh session.
 
-Desk can schedule up to three lanes, with one inference slot per device. Conflicting writes wait. A delegated model can be reassigned when unavailable. Automatic selection can retry another eligible Ollama provider after an initial HTTP server rejection before any work. Explicit pins stay fixed. Review diffs and run your own project tests before shipping.
+Desk can schedule up to three lanes, with one Ollama inference slot per device. Provider tasks can run concurrently within that three-lane limit. Conflicting writes wait. A delegated model can be reassigned when unavailable. Automatic selection can retry another eligible Ollama provider after an initial HTTP server rejection before any work. Explicit pins stay fixed. Review diffs and run your own project tests before shipping.
 
 ## Everyday controls
 

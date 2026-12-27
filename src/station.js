@@ -159,7 +159,7 @@ function overview(){
  return head('AI workstation','Choose a workspace, open a chat or plan a project.','<div class="right">'+btn('models','Choose model','boxes','light')+btn('newGoal','New goal','plus','solid')+'</div>')+
  alertBox(D.err.observatory)+
  '<div class="twocol">'+Object.keys(S).map(machineTile).join('')+
- card(cap('Get started','square-terminal')+'<p class="fine">For interactive work, open a project and use /connect and /models in OpenCode. Choose a subscription or API provider, or use Ollama for local models.</p><p class="fine">Goals use tool-capable Ollama models. Pair a Mac or Windows PC to share compute over Tailscale.</p><div class="machAction">'+btn('browse','Open project','folder-open','plain','data-m="local"')+btn('workers','Pair device','network','plain')+'</div>')+'</div>'+
+ card(cap('Get started','square-terminal')+'<p class="fine">For interactive work, open a project and use /connect and /models in OpenCode. Choose a subscription or API provider, or use Ollama for local models.</p><p class="fine">Goals can use Ollama, a connected provider or both. Pair a Mac or Windows PC to share compute over Tailscale.</p><div class="machAction">'+btn('browse','Open project','folder-open','plain','data-m="local"')+btn('workers','Pair device','network','plain')+'</div>')+'</div>'+
  card(cap('Resume work','history',btn('projects','All projects','arrow-up-right','plain'))+(rows.length?rows.map(chatLine).join(''):empty('No recent chats','Choose Open project to start your first session.')))
 }
 function recentEntries(){
@@ -177,7 +177,7 @@ function models(){
  const total=head('Models','Pick the service that will receive your prompt and project context.')+
  card(cap('Subscriptions & API providers','messages-square',btn('providers',D.pending.providers?'Loading…':'Choose provider model','boxes','light'))+
  '<p class="fine">Connect a supported plan such as ChatGPT Plus, Pro or GitHub Copilot with /connect in a project chat. Use /models to switch. Paid chats can send files to a provider and consume plan limits or API credits. Catalog listings do not guarantee access.</p>'+
- (D.providers?'<div class="toolbar"><label><input id="paidModel" list="paidChoices" placeholder="Type or select a provider/model ID" autocomplete="off"></label><datalist id="paidChoices">'+D.providers.map(x=>'<option value="'+escAttr(x)+'"></option>').join('')+'</datalist>'+btn('paid','Choose folder','folder-open','solid')+'</div>':'')+alertBox(D.err.providers))+
+ (D.providers?'<div class="toolbar"><label><input id="paidModel" list="paidChoices" placeholder="Type or select a provider/model ID" autocomplete="off"></label><datalist id="paidChoices">'+D.providers.map(x=>'<option value="'+escAttr(x)+'"></option>').join('')+'</datalist>'+btn('paid','Chat','messages-square','light')+btn('providerGoal','Goal','plus','solid')+'</div>':'')+alertBox(D.err.providers))+
  head('Open models','Ollama models on this Mac and paired devices. Goals only use models that support tools.')+
  filterBox('Search model name or quantization',{'':'All devices',...names})
  const items=rows.map(m=>{
@@ -326,10 +326,10 @@ W.onclick=e=>{
     D.providers=r.models||[]
     if(D.page==='models')render()
    });break
-  case 'paid':{
+  case 'providerGoal':case 'paid':{
    const name=$('paidModel').value.trim()
    if(!D.providers.includes(name)||name.startsWith('desk-')){toast('Choose a provider/model from the OpenCode catalog.');break}
-   modelChat(name,true);break
+   if(act==='providerGoal')window.deskUI.withProvider(name);else modelChat(name,true);break
   }
   case 'pin':window.deskUI.withModel(mid(system().models[i]));break
   case 'modelchat':modelChat(mid(system().models[i]),false);break

@@ -45,7 +45,7 @@ If macOS blocks the download, stop and check the origin and checksum. You can al
 2. Go to **Projects → Browse This Mac → Home → Desk Demo → New chat**. Confirm the folder. If macOS prompts, grant only the access needed for that project.
 3. Follow [Choose a model](MODELS.md) and ask “Reply with the word ready. Do not edit files.” A real reply may consume credits. The terminal should show a response.
 4. Refresh with ⌘R. Check **Chats** for the saved conversation. Recent chats exclude temporary folders and archived sessions.
-5. Add [local agents](GUIDE.md) or [other devices](NETWORK.md) when ready. Find these guides later under **Help → Show setup guides**.
+5. Add [automated agents](GUIDE.md) or [other devices](NETWORK.md) when ready. Find these guides later under **Help → Show setup guides**.
 
 ## Common fixes
 
@@ -56,7 +56,7 @@ If macOS blocks the download, stop and check the origin and checksum. You can al
 | Empty history | Start and save a chat with OpenCode 2. Check All chats. Desk reads the default `~/.local/share/opencode/opencode.db` in read-only mode. Custom database paths are unsupported. Legacy chats can be previewed. Use New chat for those projects. |
 | A folder is missing | Use an ordinary directory under Home or a mounted volume. Hidden folders, links, home itself and drive roots cannot be selected from the browser as project roots. Check Files and Folders permissions. |
 | Scheduler offline | Quit other copies of Desk, relaunch, refresh and check free space. A single scheduler owns the queue. |
-| No models or no automatic fit | Follow the [model checklist](MODELS.md). A paid login does not populate the Ollama list. |
+| No models or no automatic fit | Follow the [model checklist](MODELS.md). For account models, choose Subscription or API under Model source and refresh on the workspace computer. |
 | SSH or worker unavailable | Follow [network diagnostics](NETWORK.md#diagnostics). |
 | Need more help | Run the diagnostics below. Open a [public issue](https://github.com/randover888/opencode-desk/issues) with the version, expected action and redacted error. Omit personal data and credentials. |
 

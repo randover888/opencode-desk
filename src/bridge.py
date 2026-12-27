@@ -116,6 +116,15 @@ def main(q):
     if q['op']=='recommend':
         import engine
         say(**engine.recommend(machine=m));return
+    if q['op']=='providers' and q.get('agents') is True:
+        import provider_runtime
+        if m=='local':
+            say(**provider_runtime.catalog_for_agents())
+        else:
+            import workers
+            source=(BASE/'provider_runtime.py').read_text()+'\nprint(json.dumps(catalog_for_agents()))\n'
+            say(**workers.execute(m,source,timeout=40))
+        return
     if q['op']=='providers':
         if not Path(CLI).is_file():raise RuntimeError('Install OpenCode 2 before listing provider models.')
         env=dict(os.environ,NO_COLOR='1')

@@ -257,6 +257,8 @@ class Tracks(unittest.TestCase):
             snapshot = self.api('detail',project=5)
             self.assertEqual(snapshot['projects'][0]['lead'],'auto')
             self.assertEqual(snapshot['tasks'][0]['preferred'],'')
+            self.assertFalse(snapshot['tasks'][0]['policy'])
+            self.assertFalse(snapshot['tasks'][0]['hosted'])
             self.assertEqual(snapshot['tasks'][0]['summary'],'Saved')
             self.assertEqual(snapshot['decisions'][0]['detail'],'Old choice')
 

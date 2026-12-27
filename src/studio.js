@@ -23,6 +23,11 @@ const tasks=id=>B.q.tasks.filter(t=>t.project===+id)
 const counts=ts=>['running','queued','done','attention'].map(s=>ts.filter(t=>s==='attention'?['failed','blocked','interrupted','cancelled'].includes(t.status):t.status===s).length)
 const roleNames={plan:'Planner',build:'Builder',review:'Reviewer',test:'Test engineer',research:'Researcher',docs:'Writer'}
 const roles=Object.entries(roleNames)
+const scopes={all:'Entire workflow',plan:'Planner only',work:'Builders, testers, writers & researchers',review:'Reviewers only'}
+function providerDescription(raw){
+ const policy=JSON.parse(raw)
+ return policy.model+' · '+scopes[policy.scope]+' · '+(hosts[policy.machine]||policy.machine)
+}
 const feedback=s=>{if(!s)return;$('toast').textContent=s;$('toast').hidden=false;clearTimeout(B.toast);B.toast=setTimeout(()=>$('toast').hidden=true,4200)}
 const time=t=>t?stamp(t*1000):'—'
 const isBoard=()=>['board','queue'].includes(here())
@@ -133,10 +138,11 @@ function board(){
 }
 function project(p){
  const ts=tasks(p.id),eventList=B.q.events.filter(e=>e.project===p.id)
+ const route=ts[0]?.policy?ts[0]:null
  const ds=(B.q.decisions||eventList).filter(e=>e.kind==='decision'&&e.project===p.id)
  return '<div class="row">'+btn('home','All goals','arrow-left','plain')+'<span class="grow"></span>'+badge(p.status)+btn(p.paused?'resume':'pause',p.paused?'Start lanes':'Pause starts',p.paused?'play':'pause','light',p.id)+btn('add','Add agent','plus','solid',p.id)+'</div>'+
  card('<div class="row">'+machine(p.machine)+code(p.directory)+'<span class="grow"></span>'+sq('edit','Open files','file-code-2',p.id)+'</div><h1>'+html(p.title)+'</h1><p class="goalText">'+html(p.goal)+'</p>'+(p.suite&&p.suite!=='{}'?'<small>'+html(({fleet:'Fleet tests · 27 calls and example validation',functions:'Python function tests',order:'File prerequisites'})[JSON.parse(p.suite).mode]||'')+'</small>':'')+progress(ts)+
- '<div class="row"><small>'+p.used+' / '+p.budget+' automatic lanes used · '+html(p.model==='delegate'?'Lead assigns models · '+(p.lead==='auto'?'Best fit':p.lead):p.model==='auto'?'Auto model':p.model)+(p.skill?' · '+html(p.skill):'')+'</small>'+btn('decision','Log decision','notebook-pen','plain',p.id)+'</div>','goalDetail')+
+ '<div class="row"><small>'+p.used+' / '+p.budget+' automatic lanes used · '+html(route?providerDescription(route.policy):p.model==='delegate'?'Lead assigns models · '+(p.lead==='auto'?'Best fit':p.lead):p.model==='auto'?'Auto model':p.model)+(p.skill?' · '+html(p.skill):'')+'</small>'+btn('decision','Log decision','notebook-pen','plain',p.id)+'</div>','goalDetail')+
  cap('Agent lanes','git-fork',btn('queue','All tasks','arrow-up-right','plain'))+
  (ts.length?card(ts.map(t=>taskRow(t,false)).join(''),'taskList'):empty('bot','No lanes yet','Add an agent and give it a task.'))+
  '<div class="twocol records">'+card(cap('Decisions','notebook-pen',sq('decision','Log decision','plus',p.id))+(ds.length?ds.map(logRow).join(''):'<p class="fine">Project decisions and concise agent rationales will appear here.</p>'))+
@@ -147,7 +153,7 @@ function logRow(e){
 }
 function taskRow(t,global){
  const parent=getP(t.project)
- const info=(global?parent.title+'  ·  ':'')+(t.parent?'From #'+t.parent+'  ·  ':'')+roleNames[t.role]+(t.skill?'  ·  '+t.skill:'')+'  ·  '+(t.selected||t.preferred||(t.model==='delegate'?'Lead assigns model':t.model))
+ const info=(global?parent.title+'  ·  ':'')+(t.parent?'From #'+t.parent+'  ·  ':'')+roleNames[t.role]+(t.hosted?' · Provider':' · Ollama')+(t.skill?'  ·  '+t.skill:'')+'  ·  '+(t.selected||t.preferred||(t.model==='delegate'?'Lead assigns model':t.model))
  const tag=t.stopping?'stopping':t.status
  const action=['queued','blocked','running'].includes(t.status)?btn('cancel','Cancel','square','plain',t.id,t.stopping?'disabled':''):
  ['failed','cancelled','interrupted'].includes(t.status)?btn('retry','Retry','rotate-cw','light',t.id):''
@@ -155,6 +161,7 @@ function taskRow(t,global){
  const log=B.q.events.filter(e=>e.task===t.id&&['model','route','routing','reason','decision','check'].includes(e.kind))
  return '<details class="lane" id="lane-'+t.id+'"><summary>'+icon('chevron-right')+'<div class="laneName"><b>#'+t.id+'  '+html(t.title)+'</b><small>'+html(info)+'</small></div>'+machine(t.machine)+badge(tag)+'</summary>'+
  '<div class="taskBody"><div class="row">'+code(t.directory)+sq('file','Open workspace in Editor','file-code-2',t.id)+'</div><small>'+html(meta)+'</small>'+
+ (t.policy?'<small>Approved routing · '+html(providerDescription(t.policy))+'</small>':'')+
  (t.files?.length?'<small>'+(t.gate>0?'Verify':'Write scope')+' · '+html(t.files.join(', '))+'</small>':'')+'<p>'+html(t.prompt)+'</p><div class="row">'+icon('cpu')+code(t.selected||t.preferred||t.model)+(t.session?sq('session','Copy OpenCode session ID','copy',t.id):'')+'</div>'+
  (t.depends.length?'<small>Requires '+t.depends.map(x=>'#'+x).join(', ')+'</small>':'')+
  log.map(logRow).join('')+warn(t.error)+(t.summary?'<div class="answer">'+safeMarkdown(t.summary)+'</div>':'')+
@@ -193,7 +200,7 @@ function skills(){
  return head('Skills & integrations','Choose a skill to guide an agent, or check the connections available on this Mac.',btn('check',B.toolsBusy?'Checking…':'Check integrations','rotate-cw','light','',B.toolsBusy?'disabled':''))+
  warn(B.toolError)+card(cap('OpenCode MCP servers','blocks','<small>Interactive chats on this Mac</small>')+
  B.tools.map(t=>'<div class="choice"><div><b>'+html(t.id)+'</b><small>'+html(t.description+' · '+t.scope)+'</small></div>'+badge(t.status==='Connected'?'done':'manual',t.status)+'</div>').join('')+
- '<p class="fine">External integrations may send requests outside your network. Queued agents use restricted tools and private model endpoints.</p>')+
+ '<p class="fine">External integrations may send requests outside your network. Queued agents use restricted tools and the model route you approve.</p>')+
  cap('Skills','book-open','<small>'+B.skills.length+' available</small>')+'<div class="skillGrid">'+B.skills.map(s=>card('<h2>'+html(s.id)+'</h2><p>'+html(s.description)+'</p><details id="skill-'+s.id+'"><summary>Instructions</summary><div class="answer">'+safeMarkdown(s.body)+'</div></details>'+btn('use','Use for task','arrow-up-right','plain',s.id))).join('')+'</div>'
 }
 function browse(cb,start='local'){
@@ -248,10 +255,16 @@ function newJob(kind,init={}){
  '<div class="formGrid">'+select('Agent role','role',roles,init.role||'build')+select('Skill','skill',[['','Role defaults'],...B.skills.map(x=>[x.id,x.id])],init.skill||p?.skill||'')+'</div>'
  const seed=init.file?'Work with the saved file '+init.file+'.\n':''
  const deps=add&&tasks(p.id).length?'<details><summary>Wait for earlier tasks</summary><div class="depList">'+tasks(p.id).map(t=>'<label class="ck"><input type="checkbox" name="dep" value="'+t.id+'">#'+t.id+' '+html(t.title)+'</label>').join('')+'</div></details>':''
+ const providerFields=select('Model source','source',[['local','Open models · Ollama'],['account','Subscription or API · OpenCode']],init.provider?'account':'local')+
+ '<div id="accountFields" hidden><div class="row"><b id="accountHost"></b>'+btn('reloadModels','Refresh','rotate-cw','plain')+'</div>'+
+ '<small id="providerStatus" role="status"></small>'+
+ select('Connected provider model','accountModel',[['','Select a model']],'')+
+ (goal?select('Use provider for','scope',Object.entries(scopes),'all'):'')+
+ '<small id="providerCost"></small><label class="ck"><input type="checkbox" name="approve" id="accountOK">I authorize this provider for the selected work, including automatic follow-ups within scope.</label></div>'
  const content=input(goal?'Project name':'Task name','title',goal?'Offline reading list':'Add a search field',goal?160:200)+
  input(goal?'What should the agents accomplish?':'Instructions','prompt',goal?'Describe the outcome, constraints and how to verify the result.':'Include the desired change and a way to check it.',goal?12000:16000,seed,true)+
- '<div id="jobPath" class="row"><span id="where"></span>'+btn('choose','Change','folder-open','light')+'</div>'+slots+
- select('Model routing','model',[['delegate','Lead model assigns each lane'],['auto','Auto · available memory'],...models],pin)+
+ '<div id="jobPath" class="row"><span id="where"></span>'+btn('choose','Change','folder-open','light')+'</div>'+slots+providerFields+
+ select('Ollama routing','model',[['delegate','Lead model assigns each lane'],['auto','Auto · available memory'],...models],pin)+
  select('Lead model','lead',[['auto','Best current fit'],...leads],p?.lead||primary)+
  '<small id="routeHint"></small>'+deps+
  (add?'<small>'+(p.paused?'This goal is paused. Start it when ready.':'This agent can start as soon as its dependencies finish.')+'</small>':
@@ -260,6 +273,14 @@ function newJob(kind,init={}){
  form(goal?'New project goal':add?'Add an agent':'New task',content,goal?'Create goal':add?'Add agent':'Queue task',f=>{
   if(!dir){$('formErr').textContent='Use Change to select a project folder.';return false}
   const spec={directory:dir,title:f.get('title'),model:f.get('model'),skill:f.get('skill')||''}
+  if(!manualOnly()&&f.get('source')==='account'){
+    if(!f.has('approve')||!dir||!f.get('accountModel')||!catalog.includes(f.get('accountModel'))||loadedFor!==m){
+      $('formErr').textContent='Choose an available model and authorize its use for this workspace.'
+      return false
+    }
+    spec.provider={approved:true,model:f.get('accountModel'),scope:f.get('scope')||'all',machine:m,directory:dir}
+    spec.model=spec.provider.scope==='all'||spec.model==='delegate'?'auto':spec.model
+  }
   if(spec.model==='delegate')spec.lead=f.get('lead')
   if(goal&&f.has('review')&&f.get('plan')==='plan'){
     if(f.get('suite')==='fleet')spec.suite='fleet'
@@ -272,9 +293,30 @@ function newJob(kind,init={}){
   if(add)return mutate('add',{...spec,project:p.id,prompt:f.get('prompt'),depends:f.getAll('dep').map(Number)},m,true)
   return mutate('create',{...spec,goal:f.get('prompt'),autoplan:goal&&f.get('plan')==='plan',start:f.has('start'),required:goal&&f.has('review')&&spec.suite!=='fleet'?String(f.get('required')||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean):[],review:goal&&f.get('plan')==='plan'&&f.has('review'),budget:goal?+f.get('budget'):1},m,true)
  })
+ let catalog=[],loadedFor='',loadID=0
+ const manualOnly=()=>goal&&$('field-plan').value==='manual'
+ const usesProvider=()=>!manualOnly()&&$('field-source').value==='account'
+ const resetConsent=()=>{$('accountOK').checked=false;$('formErr').textContent=''}
+ async function listAccounts(preferred=''){
+   const seq=++loadID,host=m,select=$('field-accountModel')
+   resetConsent();catalog=[];loadedFor=''
+   select.innerHTML=opt('','Checking models…','')
+   $('providerStatus').textContent='Checking OpenCode on '+hosts[m]+'…'
+   hints()
+   const result=await request(host,'providers',{agents:true})
+   if(loadID!==seq||host!==m||!select.isConnected||!modal.open)return
+   catalog=result.models||[];loadedFor=host
+   select.innerHTML=choose([['','Select an available model'],...catalog.map(id=>[id,id])],catalog.includes(preferred)?preferred:'')
+   $('providerStatus').textContent=result.error||(catalog.length?
+     (preferred&&!catalog.includes(preferred)?'That chat model is unavailable to automated agents. ':'')+'Use a tool-capable model. Check /connect for the active account.':
+     'No connected models found. Sign in with /connect in an OpenCode chat on this device, then refresh.')
+   hints()
+ }
  function where(){ $('where').innerHTML=machine(m)+code(dir||'Select a trusted project folder') }
  function hints(){
-   const model=$('field-model').value,lead=model==='delegate',manual=goal&&$('field-plan').value==='manual'
+   const manual=manualOnly(),external=usesProvider()
+   if(external&&$('field-model').value==='delegate')$('field-model').value='auto'
+   const model=$('field-model').value,lead=model==='delegate'
    if(goal){
      const off=manual||+modal.querySelector('[name=budget]').value<2
      $('reviewOpt').hidden=off
@@ -287,14 +329,40 @@ function newJob(kind,init={}){
      $('suiteHelp').textContent=mode==='none'?'':(mode==='fleet'?'Checks graph.py, scheduler.py, report.py and cases.json. ':'List top-level Python files below. Use tests for pure functions or requires for file prerequisites. ')+'Declared Python and Fleet data are copied to an isolated process on this Mac. No shell commands.'
      $('checkHint').textContent=limit>=9&&mode!=='none'?'Executable checks can trigger two repair and review cycles within this limit.':limit>=5?'Desk reserves two slots for one scoped repair and a fresh review. Missing files and syntax errors block completion.':'Use a limit of five or more to reserve a repair and a fresh review. Failed checks block completion.'
    }
-   $('field-lead').parentElement.hidden=!lead||manual
+   const scope=goal?$('field-scope').value:'all',all=external&&scope==='all'
+   $('field-source').parentElement.hidden=manual
+   $('accountFields').hidden=!external
+   $('accountHost').textContent='OpenCode on '+hosts[m]
+   $('field-model').parentElement.hidden=all||manual
+   $('field-model').querySelector('[value=delegate]').disabled=external
+   $('field-lead').parentElement.hidden=!lead||manual||external
+   $('routeHint').hidden=all||manual
+   $('accountOK').disabled=!external||!dir||!$('field-accountModel').value
+   const limit=goal?Number(modal.querySelector('[name=budget]').value):add?Math.max(0,p.budget-p.used):1
+   $('providerCost').textContent=(dir?'':'Choose a folder using Change. ')+
+     'Prompts, files and tool results may leave this device. OpenCode uses its active sign-in or API key. Plan limits and charges may apply. '+
+     (goal?'One planner and up to '+limit+' automatic lanes. ':'This agent and up to '+limit+' additional lanes. ')+
+     'Each lane may make multiple requests. '+(all?'':'All other roles use Ollama.')
+   $('commitGoal').disabled=external&&(!$('accountOK').checked||$('accountOK').disabled)
    const reason=opts.find(x=>x.model===model)?.reason||B.snap?.routing?.reason||'Fit is checked at dispatch.'
    $('routeHint').textContent=lead?'The lead chooses each agent’s model. If unavailable, Desk logs a private fallback.':model==='auto'?'Current estimate · '+(B.snap?.routing?.model||'Pending')+' · '+reason:'Pinned for this lane and its follow-ups. '+reason
-   $('authority').textContent=(manual?'You will add tasks manually. ':goal?'Agents may edit files in this folder. ':['review','research'].includes($('field-role').value)?'This agent can inspect files. ':'This task can lead to edits in this folder. ')+(goal?'':'Follow-up work uses the project’s remaining lane budget. ')+'Context goes to private models on this Mac or paired devices.'
+   $('authority').textContent=(manual?'You will add tasks manually. ':goal?'Agents may edit files in this folder. ':['review','research'].includes($('field-role').value)?'This agent can inspect files. ':'This task can lead to edits in this folder. ')+(goal?'':'Follow-up work uses the project’s remaining lane budget. ')+(manual?'Choose a model when adding each agent.':external?'The provider runs under the workspace computer’s OpenCode account.':'Context goes to Ollama on this Mac or paired devices.')
  }
  where();hints();if(goal){$('field-suite').addEventListener('change',()=>{if($('field-suite').value==='fleet'&&+modal.querySelector('[name=budget]').value===6)modal.querySelector('[name=budget]').value=9;hints()});modal.querySelector('[name=budget]').oninput=hints;$('reviewOpt').querySelector('input').onchange=hints}
- modal.querySelector('[data-do=choose]').onclick=()=>browse((host,path)=>{m=host;dir=path;where()},m)
- modal.querySelectorAll('select').forEach(el=>el.onchange=hints)
+ modal.querySelector('[data-do=choose]').onclick=()=>browse((host,path)=>{
+   const changed=host!==m
+   m=host;dir=path;resetConsent();where()
+   if(changed&&usesProvider())listAccounts();else hints()
+ },m)
+ modal.querySelectorAll('select').forEach(el=>el.onchange=()=>{
+    resetConsent()
+    if(usesProvider()&&(el.id==='field-source'||el.id==='field-plan'))listAccounts()
+    else hints()
+ })
+ modal.querySelector('[data-do=reloadModels]').onclick=()=>listAccounts($('field-accountModel').value)
+ $('accountOK').onchange=hints
+ modal.querySelectorAll('input:not(#accountOK),textarea').forEach(el=>el.addEventListener('input',()=>{resetConsent();hints()}))
+ if(usesProvider())listAccounts(init.provider||'')
 }
 function pair(target){
  form('Pair '+(target==='mac'?'a Mac':'a Windows PC'),input('SSH user and Tailscale IPv4','address','username@100.x.y.z',90)+
@@ -320,7 +388,7 @@ W.addEventListener('click',e=>{
  case 'decision':record(+n);break
  case 'decisionTask':record(t.project,t.id);break
  case 'retry':case 'cancel':
-   form(a==='retry'?'Retry this agent?':'Cancel this task?','<p>'+html(t.title)+'</p><small>Any existing edits will remain on '+html(hosts[t.machine])+'. Review partial changes before running the task again.</small>',a==='retry'?'Retry':'Cancel task',()=>mutate(a,{task:+n}));break
+   form(a==='retry'?'Retry this agent?':'Cancel this task?','<p>'+html(t.title)+'</p>'+(a==='retry'&&t.policy?warn('Retry uses the existing approval for '+providerDescription(t.policy)+'. External requests may consume quota or incur charges.'):'')+'<small>Any existing edits will remain on '+html(hosts[t.machine])+'. Review partial changes before running the task again.</small>',a==='retry'?'Retry':'Cancel task',()=>mutate(a,{task:+n,confirmPolicy:t.policy}));break
  case 'resume':case 'pause':mutate(a,{project:+n});break
  case 'pauseAll':case 'resumeAll':mutate(a);break
  case 'filter':B.filter=n;render();break
@@ -335,7 +403,7 @@ W.addEventListener('click',e=>{
  case 'use':newJob('single',{skill:n,role:({'reviewer':'review','architect':'plan','researcher':'research','desk-ui-audit':'review','quality-assurance':'test','desk-release-check':'review','desk-local-inference':'research','desk-handoff':'docs'})[n]||'build'});break
  }
 })
-window.deskUI={get machines(){return Object.keys(S)},hosts,browse,withModel:model=>newJob('goal',{model}),task:(machine,directory,file)=>newJob('single',{machine,directory,file}),goal:(machine,directory)=>newJob('goal',{machine,directory})}
+window.deskUI={get machines(){return Object.keys(S)},hosts,browse,withProvider:provider=>newJob('goal',{provider}),withModel:model=>newJob('goal',{model}),task:(machine,directory,file)=>newJob('single',{machine,directory,file}),goal:(machine,directory)=>newJob('goal',{machine,directory})}
 window.studio={render,sync,snapshot,pages,enter(p){
  if(pages.includes(p))sync(false)
 
